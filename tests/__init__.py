@@ -35,6 +35,10 @@ if TYPE_CHECKING:
         FlextTargetOracle,
         FlextTargetOracleLoader,
     )
+    from flext_target_oracle.application import (
+        FlextTargetOracle,
+        FlextTargetOracleLoader,
+    )
     from tests.base import TestsFlextTargetOracleServiceBase, s
     from tests.conftest import (
         clean_database,
