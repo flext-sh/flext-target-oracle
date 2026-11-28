@@ -1139,7 +1139,7 @@ def _write_record(self, record: Record) -> None:
 
 - [ ] **Code Quality**: `make check` passes (lint + type + security, zero warnings)
 - [ ] **Testing**: `make test` passes with coverage standards met
-- [ ] **Formatting**: `make fmt` keeps code consistently formatted
+- [ ] **Formatting**: `make check` keeps code consistently formatted
 - [ ] **Integration**: Works with existing FLEXT ecosystem projects
 - [ ] **Performance**: No regressions in batch processing or connection management
 
