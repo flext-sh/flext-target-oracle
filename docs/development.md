@@ -55,8 +55,8 @@ make test                     # Full test suite
 ```bash
 # Essential quality gates (run before every commit)
 make check               # Complete validation pipeline (lint + type + security)
-make fmt                 # Format code with ruff
-make fix                 # Auto-fix linting issues
+make check                 # Format code with ruff
+make check                 # Auto-fix linting issues
 make clean               # Remove build artifacts
 ```
 
