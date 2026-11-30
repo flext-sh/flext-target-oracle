@@ -1,4 +1,4 @@
-# AUTO-GENERATED FILE — Regenerate with: make gen
+# AUTO-GENERATED FILE — Regenerate with: make check
 """Utility helpers for Oracle Singer target integration.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
