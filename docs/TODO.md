@@ -4,7 +4,7 @@
 
 - [🚨 DESVIOS CRÍTICOS DE ARQUITETURA](#desvios-criticos-de-arquitetura)
   - [1. DUPLICAÇÃO DE EXCEÇÕES - ⚠️ DOCUMENTADO, IMPLEMENTAÇÃO PENDENTE](#1-duplicacao-de-excecoes-documentado-implementacao-pendente)
-  - [2. USO INCORRETO DE execute_ddl PARA DML - ⚠️ DOCUMENTADO, IMPLEMENTAÇÃO PENDENTE](#2-uso-incorreto-de-execute_ddl-para-dml-documentado-implementacao-pendente)
+  - [2. USO INCORRETO DE execute\_ddl PARA DML - ⚠️ DOCUMENTADO, IMPLEMENTAÇÃO PENDENTE](#2-uso-incorreto-de-execute_ddl-para-dml-documentado-implementacao-pendente)
   - [3. FALTA DE DEPENDÊNCIA SINGER SDK - PRIORIDADE ALTA](#3-falta-de-dependencia-singer-sdk-prioridade-alta)
   - [4. IMPLEMENTAÇÃO INCOMPLETA DE SINGER TARGET - PRIORIDADE ALTA](#4-implementacao-incompleta-de-singer-target-prioridade-alta)
 - [⚠️ PROBLEMAS DE IMPLEMENTAÇÃO](#problemas-de-implementacao)
@@ -75,7 +75,7 @@ padrões FLEXT · 1.0.0 Release Preparation
 
 **Próximos Passos**:
 
-```text
+```python
 # 1. Remover exceções duplicadas de __init__.py
 # 2. Manter apenas exceptions.py como fonte única
 # 3. Atualizar imports em todos os módulos
@@ -97,7 +97,7 @@ Release Preparation
 
 **Código Problemático**:
 
-```text
+```python
 # src/flext_target_oracle/loader.py linha ~233
 result = connected_api.execute_ddl(parameterized_sql)  # INSERT não é DDL!
 ```
@@ -111,7 +111,7 @@ result = connected_api.execute_ddl(parameterized_sql)  # INSERT não é DDL!
 
 **Solução Necessária**:
 
-```text
+```python
 # Trocar para método correto E resolver SQL injection
 result = connected_api.execute_dml(sql, param)  # Usar parameterized query
 ```
@@ -173,15 +173,6 @@ dependencies = [
 ```python
 from __future__ import annotations
 
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
-
 
 class FlextOracleTarget(Target):
     def _test_connection(self) -> bool:
@@ -205,7 +196,7 @@ documentada · 1.0.0 Release Preparation
 
 **Código Problemático**:
 
-```text
+```python
 # src/flext_target_oracle/loader.py linhas ~226-232
 parameterized_sql = sql.replace(":data", f"'{param['data']}'").replace(
     ":extracted_at", f"'{param['extracted_at']}'"
@@ -222,7 +213,7 @@ parameterized_sql = sql.replace(":data", f"'{param['data']}'").replace(
 
 **Solução Urgente Necessária**:
 
-```text
+```python
 # SUBSTITUIR string replacement por prepared statements
 result = connected_api.execute_dml(sql, param)
 ```
@@ -242,7 +233,7 @@ result = connected_api.execute_dml(sql, param)
 
 **Solução**:
 
-```text
+```python
 with self.oracle_api as connected_api, connected_api.begin_transaction():
     # operações do batch
     connected_api.commit()
@@ -288,17 +279,8 @@ def _create_table(...)        # Não precisa ser
 ```python
 from __future__ import annotations
 
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
 
-
-def _evolve_table_schema(self, table_name: str, new_schema: dict):
+def _evolve_table_schema(self, table_name: str, new_schema: dict) -> None:
     # Implementar ALTER TABLE baseado em diff de schema
     ...
 ```
@@ -316,15 +298,6 @@ def _evolve_table_schema(self, table_name: str, new_schema: dict):
 ```python
 from __future__ import annotations
 
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
-
 
 class OracleConnectionFactory:
     @staticmethod
@@ -341,7 +314,7 @@ class OracleConnectionFactory:
 
 **Solução**:
 
-```text
+```python
 logger.info(
     "Batch loaded",
     extra={
@@ -382,24 +355,15 @@ logger.info(
 ```python
 from __future__ import annotations
 
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
-
 
 @pytest.fixture
-def oracle_connection():
+def oracle_connection() -> None:
     # Fixture para conexão Oracle real em testes de integração
     ...
 
 
 @pytest.fixture
-def malicious_data():
+def malicious_data() -> None:
     # Fixture para testar SQL injection
     ...
 ```

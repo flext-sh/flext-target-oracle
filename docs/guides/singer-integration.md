@@ -73,17 +73,8 @@ subject to source review and native runtime evidence.
 
 **Implementation**:
 
-```text
+```python
 from __future__ import annotations
-
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
 
 
 def _handle_schema(self, message: p.Dict) -> p.Result[bool]:
@@ -94,7 +85,7 @@ def _handle_schema(self, message: p.Dict) -> p.Result[bool]:
     # Ensure target table exists
     result = self._loader.ensure_table_exists(stream_name, schema)
     if result.success:
-        logger.info(f"Schema processed for stream: {stream_name}")
+        logger.info("Schema processed for stream: %s", stream_name)
 
     return result
 ```
@@ -116,17 +107,8 @@ def _handle_schema(self, message: p.Dict) -> p.Result[bool]:
 
 **Implementation**:
 
-```text
+```python
 from __future__ import annotations
-
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
 
 
 def _handle_record(self, message: p.Dict) -> p.Result[bool]:
@@ -159,15 +141,6 @@ def _handle_record(self, message: p.Dict) -> p.Result[bool]:
 
 ```python
 from __future__ import annotations
-
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
 
 
 def _handle_state(self, message: p.Dict) -> p.Result[bool]:
@@ -213,15 +186,6 @@ confirms those statuses for the current implementation nor closes the findings.
 ```python
 from __future__ import annotations
 
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
-
 
 # ❌ Custom method - not Singer SDK compliant
 def process_singer_message(self, message: dict) -> p.Result[bool]:
@@ -231,17 +195,8 @@ def process_singer_message(self, message: dict) -> p.Result[bool]:
 
 **Required Singer SDK Methods**:
 
-```text
+```python
 from __future__ import annotations
-
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
 
 
 # ✅ Standard Singer SDK interface
@@ -435,7 +390,7 @@ assert runtime_settings.TargetOracle.batch_size == 1000
 The following flat-settings sketch is retained from the 2025-08-04 design
 record. Its field placement and timeout name are not the current settings API:
 
-```text
+```python
 # Configure batch processing for optimal performance
 settings = FlextOracleTargetSettings(
     # ... connection settings
@@ -461,17 +416,8 @@ settings = FlextOracleTargetSettings(
 | 1000-2000  | Standard workloads           | Optimal     | Medium       |
 | 5000-10000 | Large datasets, bulk loading | Best        | High         |
 
-```text
+```python
 from __future__ import annotations
-
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
 
 # Performance testing different batch sizes
 import time
@@ -499,7 +445,7 @@ def benchmark_batch_performance():
 
 ### Oracle-Specific Optimizations
 
-```text
+```python
 # Oracle performance configuration
 settings = FlextOracleTargetSettings(
     # Connection optimization
@@ -522,17 +468,8 @@ settings = FlextOracleTargetSettings(
 
 ### r Error Patterns
 
-```text
+```python
 from __future__ import annotations
-
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
 
 
 # Consistent error handling with r
@@ -558,23 +495,13 @@ def process_with_error_handling():
                 # Singer protocol: may skip record or abort entire stream
 
     # Finalization
-    final_result = target.finalize()
-    return final_result
+    return target.finalize()
 ```
 
 ### Transaction Management
 
 ```python
 from __future__ import annotations
-
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
 
 
 # Current implementation (needs improvement)
@@ -583,7 +510,7 @@ def _insert_batch(self, table_name: str, records: list) -> p.Result[bool]:
     try:
         with self.oracle_api as connected_api:
             # Each record inserted individually (not optimal)
-            for record in records:
+            for _record in records:
                 result = connected_api.execute_ddl(sql)  # Should be execute_dml
                 if result.failure:
                     return r[bool].fail(f"Insert failed: {result.error}")
@@ -625,17 +552,8 @@ record. `FlextOracleTarget` and `process_singer_message` are not the current
 package-root API. Use the public facade and provisioned native fixtures for new
 tests, preserving the schema, record, state, and invalid-input behaviors intended here.
 
-```text
+```python
 from __future__ import annotations
-
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
 
 import pytest
 
@@ -649,7 +567,7 @@ class TestSingerIntegration:
     def target(self, sample_config):
         return FlextOracleTarget(sample_config)
 
-    def test_schema_message_processing(self, target):
+    def test_schema_message_processing(self, target) -> None:
         """Test SCHEMA message handling."""
         schema_msg = {
             "type": "SCHEMA",
@@ -660,7 +578,7 @@ class TestSingerIntegration:
         result = target.process_singer_message(schema_msg)
         tm.ok(result.success)
 
-    def test_record_message_processing(self, target):
+    def test_record_message_processing(self, target) -> None:
         """Test RECORD message handling."""
         record_msg = {
             "type": "RECORD",
@@ -671,7 +589,7 @@ class TestSingerIntegration:
         result = target.process_singer_message(record_msg)
         tm.ok(result.success)
 
-    def test_state_message_processing(self, target):
+    def test_state_message_processing(self, target) -> None:
         """Test STATE message handling."""
         state_msg = {
             "type": "STATE",
@@ -681,7 +599,7 @@ class TestSingerIntegration:
         result = target.process_singer_message(state_msg)
         tm.ok(result.success)
 
-    def test_invalid_message_handling(self, target):
+    def test_invalid_message_handling(self, target) -> None:
         """Test invalid message handling."""
         invalid_msg = {"type": "INVALID"}
 
@@ -692,23 +610,14 @@ class TestSingerIntegration:
 
 ### Integration Testing with Singer Ecosystem
 
-```text
+```python
 from __future__ import annotations
-
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
 
 # Test with actual Singer tap output ()
 import json
 
 
-def test_singer_tap_integration():
+def test_singer_tap_integration() -> None:
     """Test integration with actual Singer tap."""
     # Run Singer tap to generate messages
     process = create_subprocess_exec(

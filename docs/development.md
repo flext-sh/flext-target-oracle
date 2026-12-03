@@ -10,6 +10,26 @@
   - [Daily Development Commands](#daily-development-commands)
   - [Testing Workflow](#testing-workflow)
   - [Code Quality Standards](#code-quality-standards)
+- [FLEXT Pattern Implementation](#flext-pattern-implementation)
+  - [r Railway Pattern](#r-railway-pattern)
+  - [Configuration Patterns](#configuration-patterns)
+  - [Logging Patterns](#logging-patterns)
+- [Oracle Integration Development](#oracle-integration-development)
+  - [Database Connection Testing](#database-connection-testing)
+  - [Table Management Development](#table-management-development)
+- [Debugging and Troubleshooting](#debugging-and-troubleshooting)
+  - [Common Development Issues](#common-development-issues)
+  - [Debugging Tools](#debugging-tools)
+- [Testing Development](#testing-development)
+  - [Writing New Tests](#writing-new-tests)
+  - [Test Data Management](#test-data-management)
+- [Performance Development](#performance-development)
+  - [Batch Size Optimization](#batch-size-optimization)
+  - [Memory Usage Monitoring](#memory-usage-monitoring)
+- [Contributing Guidelines](#contributing-guidelines)
+  - [Pull Request Checklist](#pull-request-checklist)
+  - [Commit Message Format](#commit-message-format)
+  - [Review Process](#review-process)
 
 <!-- TOC END -->
 
@@ -125,14 +145,7 @@ make tests
 ```python
 from __future__ import annotations
 
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
+from typing import Never
 
 # ✅ GOOD: FLEXT patterns
 from flext_cli import u
@@ -156,37 +169,30 @@ class Config(m.Value):
     @classmethod
     def validate_field(cls, v: str) -> str:
         if not v.strip():
-            raise ValueError("u.Field cannot be empty")
+            msg = "u.Field cannot be empty"
+            raise ValueError(msg)
         return v
 
 
 # ❌ AVOID: Exceptions without context
-def bad_operation():
-    raise Exception("Something went wrong")  # No context!
+def bad_operation() -> Never:
+    msg = "Something went wrong"
+    raise Exception(msg)  # No context!
 
 
 # ❌ AVOID: Unvalidated configuration
 class BadConfig:
-    def __init__(self, field):
+    def __init__(self, field) -> None:
         self.field = field  # No validation!
 ```
 ## FLEXT Pattern Implementation
 
 ### r Railway Pattern
 
-```text
+```python
 from __future__ import annotations
 
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
-
-from flext_core import m, p, r
+from flext_core import p, r
 
 
 # ✅ All operations return r[T]
@@ -214,17 +220,8 @@ def process_batch(records: list[p.Dict]) -> p.Result[bool]:
 ```
 ### Configuration Patterns
 
-```text
+```python
 from __future__ import annotations
-
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
 
 from flext_core import m, p, u
 
@@ -242,7 +239,8 @@ class FlextTargetOracleSettings(m.Value):
     @classmethod
     def validate_host(cls, v: str) -> str:
         if not v or v.isspace():
-            raise ValueError("Oracle host is required")
+            msg = "Oracle host is required"
+            raise ValueError(msg)
         return v.strip()
 
     # Domain rule validation
@@ -253,24 +251,15 @@ class FlextTargetOracleSettings(m.Value):
 ```
 ### Logging Patterns
 
-```text
+```python
 from __future__ import annotations
-
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
 
 import logging
 
 logger = logging.getLogger(__name__)
 
 
-def process_with_logging(stream_name: str, batch_size: int):
+def process_with_logging(stream_name: str, batch_size: int) -> None:
     """Example of proper logging with context."""
     # Structured logging with extra context
     logger.info(
@@ -306,9 +295,10 @@ def process_with_logging(stream_name: str, batch_size: int):
 
 ### Database Connection Testing
 
-```text
+```python
 # Test Oracle connectivity manually
 from flext_core import u
+
 from flext_target_oracle.application.loader import FlextTargetOracleLoader
 
 # Create test configuration
@@ -323,21 +313,12 @@ else:
 ```
 ### Table Management Development
 
-```text
+```python
 from __future__ import annotations
-
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
 
 
 # Test table creation and schema evolution
-def test_table_management():
+def test_table_management() -> None:
     """Test table operations during development."""
     # Schema definition
     schema = {
@@ -376,7 +357,7 @@ python -c "from flext_target_oracle import target_oracle; assert target_oracle.t
 ```
 #### 2. Import Errors
 
-```text
+```python
 # ❌ Common import issue
 
 # ✅ Check available imports
@@ -388,7 +369,7 @@ python -c "from flext_target_oracle import FlextTargetOracleSettings, target_ora
 ```
 #### 3. Configuration Validation Errors
 
-```text
+```python
 # ❌ Invalid configuration
 try:
     loader = FlextTargetOracleLoader(...)  # Invalid config will raise
@@ -407,7 +388,7 @@ if result.failure:
 
 #### 1. Enhanced Logging
 
-```text
+```python
 # Enable debug logging for development
 logging.basicConfig(
     level=logging.DEBUG, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
@@ -427,30 +408,21 @@ python -m flext_core.tools.cli
 ```
 #### 3. Performance Profiling
 
-```text
+```python
 from __future__ import annotations
-
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
 
 # Profile batch processing performance
 import cProfile
 import pstats
 
 
-def profile_batch_processing():
+def profile_batch_processing() -> None:
     """Profile batch processing for performance optimization."""
     pr = cProfile.Profile()
     pr.enable()
 
     # Your batch processing code here
-    result = process_large_batch(records)
+    process_large_batch(records)
 
     pr.disable()
 
@@ -464,30 +436,20 @@ def profile_batch_processing():
 
 #### Unit Test Template
 
-```text
+```python
 """Test template for new functionality."""
 
 from __future__ import annotations
 
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
-
-import pytest
+from tests import c, tm
 
 from flext_target_oracle.application.loader import FlextTargetOracleLoader
-from tests import c, p, r, tm
 
 
 class TestNewFeature:
     """Test suite for new feature."""
 
-    def test_success_case(self):
+    def test_success_case(self) -> None:
         """Test successful operation."""
         # Arrange
         loader = FlextTargetOracleLoader(...)
@@ -499,7 +461,7 @@ class TestNewFeature:
         tm.ok(result.success)
         tm.that(result.value, eq=expected_value)
 
-    def test_failure_case(self):
+    def test_failure_case(self) -> None:
         """Test failure handling."""
         # Arrange
         invalid_loader = FlextTargetOracleLoader(...)
@@ -515,30 +477,21 @@ class TestNewFeature:
         "input_value,expected",
         [("valid_input", "expected_output"), ("another_input", "another_output")],
     )
-    def test_parametrized(self, input_value, expected):
+    def test_parametrized(self, input_value, expected) -> None:
         """Test multiple input scenarios."""
         result = operation(input_value)
         tm.that(result, eq=expected)
 ```
 #### Integration Test Template
 
-```text
+```python
 from __future__ import annotations
-
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
-
-"""Integration test template."""
 
 import pytest
 
 from flext_target_oracle.application.loader import FlextTargetOracleLoader
+
+"""Integration test template."""
 
 
 class TestOracleIntegration:
@@ -549,7 +502,7 @@ class TestOracleIntegration:
         """Create loader with Oracle connection."""
         return FlextTargetOracleLoader(...)
 
-    def test_end_to_end_processing(self, oracle_loader):
+    def test_end_to_end_processing(self, oracle_loader) -> None:
         """Test complete Singer message processing."""
         # Load record
         result = oracle_loader.load_record("test_stream", {...})
@@ -557,17 +510,8 @@ class TestOracleIntegration:
 ```
 ### Test Data Management
 
-```text
+```python
 from __future__ import annotations
-
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
 
 
 # Test fixtures for consistent test data
@@ -596,26 +540,18 @@ def sample_records():
 
 ### Batch Size Optimization
 
-```text
+```python
 from __future__ import annotations
-
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
 
 # Test different batch sizes for optimal performance
 import time
 
-from flext_core import m, p
+from flext_core import p
+
 from flext_target_oracle.application.loader import FlextTargetOracleLoader
 
 
-def benchmark_batch_sizes(records: list[p.Dict]):
+def benchmark_batch_sizes(records: list[p.Dict]) -> None:
     """Benchmark different batch sizes."""
     batch_sizes = [100, 500, 1000, 2000, 5000]
     results = {}
@@ -643,24 +579,15 @@ def benchmark_batch_sizes(records: list[p.Dict]):
 ```
 ### Memory Usage Monitoring
 
-```text
+```python
 from __future__ import annotations
-
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
 
 import os
 
 import psutil
 
 
-def monitor_memory_usage():
+def monitor_memory_usage() -> None:
     """Monitor memory usage during processing."""
     process = psutil.Process(os.getpid())
 

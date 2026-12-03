@@ -225,7 +225,7 @@ make test-watch
 
 ### Unit Test Example
 
-```text
+```python
 @pytest.mark.unit
 class TestNewFeature:
     def test_feature_behavior(self, mock_oracle_api):
@@ -243,7 +243,7 @@ class TestNewFeature:
 
 ### Integration Test Example
 
-```text
+```python
 @pytest.mark.integration
 @pytest.mark.oracle
 def test_real_database_operation(oracle_loader, oracle_engine):

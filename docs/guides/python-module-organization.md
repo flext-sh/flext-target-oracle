@@ -12,7 +12,7 @@
   - [Simplified Structure (Current Approach)](#simplified-structure-current-approach)
 - [📋 FLEXT Pattern Implementation Standards](#flext-pattern-implementation-standards)
   - [r Railway Pattern Usage](#r-railway-pattern-usage)
-  - [p.Value Configuration Pattern](#mvalue-configuration-pattern)
+  - [m.Value Configuration Pattern](#mvalue-configuration-pattern)
   - [Structured Logging Pattern](#structured-logging-pattern)
 - [🔧 Module Dependency Patterns](#module-dependency-patterns)
   - [Dependency Direction (Clean Architecture)](#dependency-direction-clean-architecture)
@@ -91,22 +91,14 @@ src/flext_target_oracle/
 
 ##### **`__init__.py` - Public API Gateway**
 
-```text
+```python
 from __future__ import annotations
 
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
+from flext_target_oracle import FlextOracleTarget, FlextOracleTargetSettings, LoadMethod
 
 """FLEXT Target Oracle - Public API exports following ecosystem standards."""
 
 # FLEXT Core pattern re-exports for convenience
-from flext_target_oracle import FlextOracleTarget, FlextOracleTargetSettings, LoadMethod
 
 
 # Exception hierarchy (consolidated from duplicated sources)
@@ -122,16 +114,16 @@ __version__ = "0.9.9"
 __all__: t.StringList = [
     # Primary implementation
     "FlextOracleTarget",
-    "FlextOracleTargetSettings",
-    "LoadMethod",
     # Error handling
     "FlextOracleTargetError",
-    # FLEXT core re-exports
-    "r",
+    "FlextOracleTargetSettings",
     # Compatibility aliases
     "FlextTargetOracle",
+    "LoadMethod",
     "TargetOracle",
     "__version__",
+    # FLEXT core re-exports
+    "r",
 ]
 ```
 
@@ -142,7 +134,7 @@ __all__: t.StringList = [
 
 **Recommended Structure**:
 
-```text
+```python
 """FLEXT Target Oracle - Clean public API."""
 
 # Import all from respective modules
@@ -159,18 +151,11 @@ __version__ = "0.9.9"
 ```python
 from __future__ import annotations
 
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
-"""Oracle target configuration using FLEXT Value patterns."""
+from enum import StrEnum
 
 from flext_core import m, p
-from enum import StrEnum, unique
+
+"""Oracle target configuration using FLEXT Value patterns."""
 
 
 class LoadMethod(StrEnum):
@@ -226,21 +211,12 @@ class FlextOracleTargetSettings(m.Value):
 
 ##### **`target.py` - Singer Protocol Implementation**
 
-```text
+```python
 from __future__ import annotations
 
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
+from flext_meltano import Target
 
 """Singer Target implementation using flext-meltano base patterns."""
-
-from flext_meltano import Target
 
 
 class FlextOracleTarget(Target):
@@ -270,17 +246,8 @@ class FlextOracleTarget(Target):
 
 **Required Singer SDK Methods**:
 
-```text
+```python
 from __future__ import annotations
-
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
 
 
 class FlextOracleTarget(Target):
@@ -300,17 +267,8 @@ class FlextOracleTarget(Target):
 
 ##### **`loader.py` - Oracle Data Loading Operations**
 
-```text
+```python
 from __future__ import annotations
-
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
 
 """Oracle data loading using flext-db-oracle integration."""
 
@@ -339,7 +297,7 @@ class FlextOracleTargetLoader:
 
 **Security Issue Example**:
 
-```text
+```python
 # ❌ CURRENT - Security vulnerability
 parameterized_sql = sql.replace(":data", f"'{param['data']}'")
 result = connected_api.execute_ddl(parameterized_sql)
@@ -350,27 +308,18 @@ result = connected_api.execute_dml(sql, param)
 
 ##### **`exceptions.py` - Domain Error Hierarchy**
 
-```text
+```python
 from __future__ import annotations
 
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
+from flext_core import FlextTargetError
 
 """Oracle target exceptions following FLEXT error patterns."""
-
-from flext_core import FlextTargetError
 
 
 class FlextOracleTargetError(FlextTargetError):
     """Base Oracle target exception with context."""
 
-    def __init__(self, message: str, stream_name: str | None = None, **kwargs):
+    def __init__(self, message: str, stream_name: str | None = None, **kwargs) -> None:
         super().__init__(
             message,
             component_type="target",
@@ -447,17 +396,8 @@ src/flext_target_oracle/
 
 ### **r Railway Pattern Usage**
 
-```text
+```python
 from __future__ import annotations
-
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
 
 
 # ✅ CORRECT - Railway-oriented programming throughout
@@ -474,7 +414,8 @@ def process_record(self, stream_name: str, record_data: dict) -> p.Result[bool]:
 # ❌ INCORRECT - Exception-based error handling
 def process_record_bad(self, stream_name: str, record_data: dict) -> None:
     if not record_data:
-        raise ValueError("Record cannot be empty")  # Breaks railway pattern
+        msg = "Record cannot be empty"
+        raise ValueError(msg)  # Breaks railway pattern
 
     self._add_to_batch(stream_name, record_data)
     self._flush_if_needed(stream_name)
@@ -484,15 +425,6 @@ def process_record_bad(self, stream_name: str, record_data: dict) -> None:
 
 ```python
 from __future__ import annotations
-
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
 
 
 # ✅ CORRECT - Comprehensive validation with domain rules
@@ -506,7 +438,8 @@ class FlextOracleTargetSettings(m.Value):
     @classmethod
     def validate_host(cls, v: str) -> str:
         if not v or v.isspace():
-            raise ValueError("Oracle host cannot be empty")
+            msg = "Oracle host cannot be empty"
+            raise ValueError(msg)
         return v.strip()
 
     def validate_domain_rules(self) -> p.Result[bool]:
@@ -534,17 +467,8 @@ class BadConfig:
 
 ### **Structured Logging Pattern**
 
-```text
+```python
 from __future__ import annotations
-
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
 
 # ✅ CORRECT - Structured logging with context
 from flext_cli import u
@@ -602,7 +526,7 @@ def process_batch(self, stream_name: str, records: list) -> p.Result[bool]:
 
 
 # ❌ INCORRECT - Unstructured logging
-def process_batch_bad(self, stream_name: str, records: list):
+def process_batch_bad(self, stream_name: str, records: list) -> None:
     u.Cli.print(f"Processing {len(records)} records")  # Not structured
     try:
         # Process records
@@ -636,10 +560,6 @@ def process_batch_bad(self, stream_name: str, records: list):
 
 ```python
 # Application-facing imports
-from flext_target_oracle import FlextTargetOracleSettings, target_oracle
-from flext_cli import u
-from flext_core import FlextSettings
-from flext_db_oracle import FlextDbOracleApi
 
 # ❌ INCORRECT - Circular dependencies
 # loader.py importing from target.py would be circular
@@ -649,22 +569,13 @@ from flext_db_oracle import FlextDbOracleApi
 
 ```python
 # ✅ CORRECT - FLEXT ecosystem integration
-from flext_cli import u
-from flext_core import FlextSettings, m  # Validation through the FLEXT facade
-from flext_meltano import Target  # Singer SDK integration layer
-from flext_db_oracle import FlextDbOracleApi, FlextDbOracleSettings
 
 # ✅ CORRECT - Standard library imports
-import json
-from datetime import UTC, datetime
-from typing import Dict, List
 
 
 # ❌ INCORRECT - Direct Singer SDK import when flext-meltano available
-from singer_sdk import Target  # Should use flext-meltano instead
 
 # ❌ INCORRECT - Missing FLEXT dependency
-import cx_Oracle  # Should use flext-db-oracle abstraction
 ```
 
 ---
@@ -716,31 +627,21 @@ flat settings API, `LoadMethod` export, and custom Singer methods are not curren
 package-root contracts. Keep their behavioral intentions when writing tests
 against the actual public facade and current native fixtures.
 
-```text
+```python
 from __future__ import annotations
 
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
-
-# tests/unit/test_config.py
-"""Unit tests for configuration validation."""
-
-import pytest
 from pydantic import ValidationError
 
 from flext_target_oracle import FlextOracleTargetSettings, LoadMethod
+
+# tests/unit/test_config.py
+"""Unit tests for configuration validation."""
 
 
 class TestFlextOracleTargetSettings:
     """Test configuration validation and domain rules."""
 
-    def test_valid_configuration(self):
+    def test_valid_configuration(self) -> None:
         """Test creation of valid configuration."""
         settings = FlextOracleTargetSettings(
             oracle_host="localhost",
@@ -750,11 +651,11 @@ class TestFlextOracleTargetSettings:
         )
 
         tm.that(settings.oracle_host, eq="localhost")
-        tm.that(settings.oracle_port, eq=1521) # Default value
-        tm.that(settings.batch_size, eq=1000) # Default value
-        tm.that(settings.load_method, eq=LoadMethod.INSERT) # Default
+        tm.that(settings.oracle_port, eq=1521)  # Default value
+        tm.that(settings.batch_size, eq=1000)  # Default value
+        tm.that(settings.load_method, eq=LoadMethod.INSERT)  # Default
 
-    def test_invalid_host_validation(self):
+    def test_invalid_host_validation(self) -> None:
         """Test host validation rules."""
         with u.Tests.raises(ValidationError) as exc_info:
             FlextOracleTargetSettings(
@@ -766,7 +667,7 @@ class TestFlextOracleTargetSettings:
 
         assert "Oracle host cannot be empty" in str(exc_info.value)
 
-    def test_domain_rules_validation(self):
+    def test_domain_rules_validation(self) -> None:
         """Test business rule validation."""
         settings = FlextOracleTargetSettings(
             oracle_host="localhost",
@@ -780,29 +681,20 @@ class TestFlextOracleTargetSettings:
         tm.ok(result.success) or "connection" in result.error.lower()
 ```
 
-```text
+```python
 from __future__ import annotations
 
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
+import pytest
 
 # tests/integration/test_singer_compliance.py
 """Singer protocol compliance tests."""
-
-import pytest
 
 
 @pytest.mark.integration
 class TestSingerCompliance:
     """Test Singer specification compliance."""
 
-    def test_schema_record_state_flow(self, oracle_target):
+    def test_schema_record_state_flow(self, oracle_target) -> None:
         """Test complete Singer message flow."""
         # SCHEMA message
         schema_msg = {
@@ -857,17 +749,8 @@ class TestSingerCompliance:
 
 ### **Type Annotation Requirements**
 
-```text
+```python
 from __future__ import annotations
-
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
 
 # ✅ COMPLETE type annotations for all public methods
 from collections.abc import Callable
@@ -898,17 +781,8 @@ def process_message(self, message):  # Missing types
 
 ### **Documentation Standards**
 
-```text
+```python
 from __future__ import annotations
-
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
 
 
 def ensure_table_exists(self, stream_name: str, schema: p.Dict) -> p.Result[bool]:
@@ -955,17 +829,8 @@ def ensure_table_exists(self, stream_name: str, schema: p.Dict) -> p.Result[bool
 
 ### **Cross-Project Import Standards**
 
-```text
+```python
 from __future__ import annotations
-
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
 
 # ✅ STANDARD - Ecosystem imports following established patterns
 
@@ -977,7 +842,7 @@ def sync_data_cross_system() -> p.Result[SyncStats]:
         get_oracle_connection()
         .flat_map(lambda oracle: get_ldap_connection().map(lambda ldap: (oracle, ldap)))
         .flat_map(lambda connections: sync_users_between_systems(*connections))
-        .map(lambda stats: log_sync_completion(stats))
+        .map(log_sync_completion)
     )
 
 
@@ -988,17 +853,8 @@ class OracleTargetResult[T]:  # Creates ecosystem fragmentation
 
 ### **Configuration Ecosystem Integration**
 
-```text
+```python
 from __future__ import annotations
-
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
 
 # ✅ CORRECT - Hierarchical configuration following ecosystem patterns
 from flext_cli import u
@@ -1052,17 +908,8 @@ class FlextOracleTargetSettings(FlextSettings):
 
 ### **Version Migration Strategy**
 
-```text
+```python
 from __future__ import annotations
-
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
 
 
 # Version 0.9.9 → 0.9.9 Migration Plan
@@ -1090,17 +937,8 @@ class TargetMigration_0_9_to_1_0:
 
 ### **Backward Compatibility Strategy**
 
-```text
+```python
 from __future__ import annotations
-
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
 
 # Maintain backward compatibility during migration
 from dataclasses import dataclass
@@ -1134,7 +972,11 @@ def process_singer_message(self, message: p.Dict) -> p.Result[bool]:
 def _write_record(self, record: Record) -> None:
     """Standard Singer SDK record writing method."""
     # Convert to old format for backward compatibility
-    message = {"type": "RECORD", c.ProcessingMode.STREAM: record.stream, "record": record.data}
+    message = {
+        "type": "RECORD",
+        c.ProcessingMode.STREAM: record.stream,
+        "record": record.data,
+    }
     result = self._handle_message_legacy(message)
     if result.failure:
         raise RuntimeError(result.error)  # Singer SDK expects exceptions

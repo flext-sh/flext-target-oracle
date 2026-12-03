@@ -51,17 +51,8 @@ working with the target.
 
 The target is built on foundational FLEXT patterns:
 
-```text
+```python
 from __future__ import annotations
-
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
 
 # r Railway Pattern - Consistent error handling
 
@@ -131,17 +122,8 @@ class FlextOracleTargetSettings(m.Value):
 
 **Responsibility**: Singer protocol implementation and message orchestration
 
-```text
+```python
 from __future__ import annotations
-
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
 
 
 class FlextOracleTarget(Target):
@@ -167,17 +149,8 @@ class FlextOracleTarget(Target):
 
 **Responsibility**: Configuration management with domain validation
 
-```text
+```python
 from __future__ import annotations
-
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
 
 
 class FlextOracleTargetSettings(m.Value):
@@ -211,23 +184,16 @@ class FlextOracleTargetSettings(m.Value):
 
 **Responsibility**: Oracle-specific data loading operations
 
-```text
+```python
 from __future__ import annotations
 
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
+from collections.abc import Mapping, Sequence
 
 
 class FlextOracleTargetLoader:
     """Oracle data loading with batch processing."""
 
-    def __init__(self, settings: FlextOracleTargetSettings):
+    def __init__(self, settings: FlextOracleTargetSettings) -> None:
         # flext-db-oracle integration
         self.oracle_api = FlextDbOracleApi(oracle_config)
         self._record_buffers: Mapping[str, Sequence[p.Dict]] = {}
@@ -330,23 +296,16 @@ flowchart TD
 
 ### Batch Processing Strategy
 
-```text
+```python
 from __future__ import annotations
 
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
+from collections.abc import Mapping, Sequence
 
 
 class BatchProcessor:
     """Configurable batch processing for optimal performance."""
 
-    def __init__(self, batch_size: int = 1000):
+    def __init__(self, batch_size: int = 1000) -> None:
         self._buffers: Mapping[str, Sequence[Record]] = {}
         self._batch_size = batch_size
 
@@ -364,7 +323,7 @@ class BatchProcessor:
 
 ### Connection Management
 
-```text
+```python
 # Context manager pattern ensures resource cleanup
 with self.oracle_api as connected_api:
     # All operations within connection context
@@ -392,7 +351,7 @@ with self.oracle_api as connected_api:
 
 **Current Problematic Code**:
 
-```text
+```python
 # SECURITY RISK - Manual string replacement
 parameterized_sql = sql.replace(":data", f"'{param['data']}'")
 result = connected_api.execute_ddl(parameterized_sql)
@@ -400,7 +359,7 @@ result = connected_api.execute_ddl(parameterized_sql)
 
 **Required Fix**:
 
-```text
+```python
 # SECURE - Use proper parameterized queries
 result = connected_api.execute_dml(sql, param)
 ```
@@ -426,29 +385,20 @@ tests/
 
 ### Test Patterns
 
-```text
+```python
 from __future__ import annotations
 
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
+from tests import tm
 
-from tests import c, r
-from tests import c, p, tm
 
 # r testing pattern
-def test_operation_success():
+def test_operation_success() -> None:
     result = operation()
     tm.ok(result.success)
     tm.that(result.value, eq=expected_value)
 
 
-def test_operation_failure():
+def test_operation_failure() -> None:
     result = operation_with_error()
     tm.fail(result)
     assert "expected error" in result.error
@@ -492,7 +442,7 @@ graph TB
 
 ### Configuration Integration
 
-```text
+```python
 # flext-core patterns
 settings = FlextOracleTargetSettings(...)
 validation_result = settings.validate_domain_rules()
@@ -541,7 +491,7 @@ networks:
 
 ### Monitoring and Observability
 
-```text
+```python
 # Structured logging with correlation IDs
 logger = u.fetch_logger(__name__)
 logger.info(

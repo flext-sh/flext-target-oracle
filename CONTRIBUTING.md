@@ -119,6 +119,7 @@ pytest tests/unit/test_loader.py::TestOracleLoaderConnection::test_connect_succe
    @pytest.mark.unit
    def test_feature(mock_oracle_api):
        # Test isolated functionality
+       ...
    ```
 
 1. **Integration Tests**: Use real Oracle database
@@ -128,6 +129,7 @@ pytest tests/unit/test_loader.py::TestOracleLoaderConnection::test_connect_succe
    @pytest.mark.oracle
    def test_database_operation(oracle_loader, oracle_engine):
        # Test with real database
+       ...
    ```
 
 1. **Use fixtures** from `conftest.py` for common test data and setup
