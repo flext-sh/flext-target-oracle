@@ -40,14 +40,14 @@ cd flext-target-oracle  # Standalone checkout; use the workspace root for a memb
 
 # Complete development setup
 make setup                    # Installs dependencies + pre-commit hooks
-make check CHECK_PHASE=complete  # Verify setup with complete quality gates
+make check                       # Converge and validate the configured gates (once)
 ```
 
 ### Verify Installation
 
 ```bash
 # Run basic health checks
-make check CHECK_PHASE=complete  # Complete configured validation
+make check                       # Converge and validate the configured gates (once)
 make tests                      # Native incremental Testmon selection
 
 # Expected output:
@@ -62,8 +62,8 @@ make tests                      # Native incremental Testmon selection
 
 ```bash
 # Essential quality gates (run before every commit)
-# Generation, repair, formatting, and complete validation
-make check CHECK_PHASE=complete
+make lints                # Fast read-only lint, format and type check between edits
+make check                # Converge generation, repair and formatting, then validate (once)
 make clean               # Remove build artifacts
 ```
 
@@ -113,8 +113,8 @@ make tests-full
 All code must pass these checks before commit:
 
 ```bash
-# Lint, typing, security, documentation, and the configured complete gates
-make check CHECK_PHASE=complete
+# Converge generation, repair and formatting, then lint, typing, security and documentation gates (once)
+make check
 
 # Native incremental behavioral validation through the persistent Testmon cache
 make tests
@@ -680,7 +680,7 @@ def monitor_memory_usage():
 
 Before submitting a pull request:
 
-- [ ] **Code Quality**: `make check CHECK_PHASE=complete` passes with zero issues
+- [ ] **Code Quality**: `make check` passes with zero issues
 - [ ] **Tests**: All existing tests pass, new tests added for new functionality
 - [ ] **Documentation**: Updated relevant documentation (architecture, API)
 - [ ] **Security**: No new security vulnerabilities introduced

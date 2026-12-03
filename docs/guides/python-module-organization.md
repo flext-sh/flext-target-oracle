@@ -1162,11 +1162,9 @@ def _write_record(self, record: Record) -> None:
 
 ### **Quality Gate Checklist**
 
-- [ ] **Code Quality**: `make check CHECK_PHASE=complete` passes the configured
-  complete gates without warnings
+- [ ] **Code Quality**: `make check` passes the configured gates without warnings
 - [ ] **Testing**: `make tests` passes with coverage standards met
-- [ ] **Formatting**: the local `make check CHECK_PHASE=complete` phase keeps code
-  consistently formatted
+- [ ] **Formatting**: `make check` converges formatting before it validates
 - [ ] **Integration**: Works with existing FLEXT ecosystem projects
 - [ ] **Performance**: No regressions in batch processing or connection management
 
