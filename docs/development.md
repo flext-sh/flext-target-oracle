@@ -62,8 +62,8 @@ make tests                      # Native incremental Testmon selection
 
 ```bash
 # Essential quality gates (run before every commit)
-# Generation, repair, formatting, and complete validation
-make check CHECK_PHASE=complete
+make lints                # Fast read-only lint, format and type check between edits
+make check                # Converge generation, repair and formatting, then validate (once)
 make clean               # Remove build artifacts
 ```
 
