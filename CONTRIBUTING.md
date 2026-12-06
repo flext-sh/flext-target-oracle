@@ -41,14 +41,18 @@
 Thank you for your interest in contributing to FLEXT Target Oracle! This document
 provides guidelines and instructions for contributing to the project.
 
+**Revision:** 2026-12-06.1 · **Date:** 2026-12-06
+
+**Author:** Marlon Costa <marlon.costa@datacosmos.com.br>
+
 ## 🏗️ Development Setup
 
 ### Prerequisites
 
-- Python 3.13+
-- Docker and Docker Compose (for Oracle database)
-- Poetry for dependency management
-- Git
+- Python 3.13, as declared in [pyproject.toml](pyproject.toml)
+- Docker and Docker Compose (for Oracle-backed tests)
+- Mise and uv for tool and dependency management, provisioned through `make setup`
+- Git and GNU Make
 
 ### Setting Up Your Development Environment
 
@@ -62,23 +66,25 @@ provides guidelines and instructions for contributing to the project.
 1. **Install dependencies:**
 
    ```bash
-   make dev-setup
-   # or
-   make setup --all-extras
-   pip install -r requirements-test.txt
+   make setup
    ```
 
-1. **Start Oracle container:**
+   Setup installs the committed `mise.lock` and `uv.lock`, including the declared
+   extras and dependency groups, and configures the local Git hooks.
 
-   ```bash
-   make oracle-start
-   ```
+1. **Prepare Oracle-backed tests:**
+
+   Ensure Docker and Docker Compose are available. The `shared_oracle_container`
+   fixture in [tests/conftest.py](tests/conftest.py) starts or reuses the shared
+   Oracle test container and prepares its test user. Follow the
+   [connectivity prerequisites](https://github.com/flext-sh/flext/blob/0.12.0-dev/AGENTS.md#production-readiness-and-connectivity-tests)
+   before running service-dependent tests.
 
 1. **Run tests to verify setup:**
 
    ```bash
-   make test-unit # Unit tests (no Docker required)
-   make test      # All tests (requires Oracle)
+   make check
+   make tests
    ```
 
 ## 🧪 Testing
@@ -96,20 +102,20 @@ tests/
 ### Running Tests
 
 ```bash
-# All tests
-make test
+# Incremental tests selected by Testmon
+make tests
 
-# Specific test categories
-make test-unit        # Unit tests only
-make test-integration # Integration tests
-make test-e2e         # End-to-end tests
-
-# With coverage
-make coverage
-
-# Run specific test
-pytest tests/unit/test_loader.py::TestOracleLoaderConnection::test_connect_success -v
+# Complete applicable inventory, when explicitly required
+make tests-full
 ```
+
+The native runner owns selection across the unit, integration, end-to-end and
+performance tests. It retains the Testmon database and records results under
+`.reports/tests/`. Use [tests/unit/test_loader.py](tests/unit/test_loader.py) to
+locate loader cases; the public test operations select the inventory without
+manual file selectors. Coverage settings remain in [pyproject.toml](pyproject.toml).
+See the [Build & Test contract](https://github.com/flext-sh/flext/blob/0.12.0-dev/AGENTS.md#build--test)
+for the complete validation cycle.
 
 ### Writing Tests
 
@@ -138,32 +144,38 @@ pytest tests/unit/test_loader.py::TestOracleLoaderConnection::test_connect_succe
 
 - **Type Hints**: All code must be fully typed
 - **Docstrings**: Google-style docstrings for all public APIs
-- **Formatting**: Black + Ruff (configured in `pyproject.toml`)
-- **Imports**: Organized with isort
+- **Formatting**: Ruff (configured in `pyproject.toml`)
+- **Imports**: Organized by Ruff's isort rules
+- **Type Checking**: Pyrefly
 
 ### Automated Checks
 
 ```bash
-# Format code
-make format
-
-# Run linters
-make lint
-
-# Type checking
-make type-check
-
-# All quality checks
+# Converge generation, repairs and formatting locally, then validate
 make check
+
+# Read-only format, lint and type checks with Ruff and Pyrefly
+make lints
+
+# Complete validation, when explicitly required
+make check-full
 ```
+
+Run `make help` for the declared command surface. CI and commit hooks run the
+validation phase without local convergence.
 
 ### Pre-commit Hooks
 
-Install pre-commit hooks to run checks automatically:
+Install or refresh the governed Git hooks through setup:
 
 ```bash
-pre-commit install
+make setup
 ```
+
+Setup provisions `prek` and installs the hooks that invoke
+[.github/scripts/validate-git-hook.sh](.github/scripts/validate-git-hook.sh).
+The runner supplies `PREK_HOOK_STAGE`, which the [Makefile](Makefile) uses to
+select the commit-stage checks in [.pre-commit-config.yaml](.pre-commit-config.yaml).
 
 ## 🏛️ Architecture
 
@@ -294,7 +306,7 @@ export FLEXT_LOG_LEVEL=DEBUG
 
 1. **Import Errors**: Ensure all FLEXT dependencies are installed
 1. **Oracle Connection**: Check Docker container is running
-1. **Type Errors**: Run `mypy` to catch type issues
+1. **Type Errors**: Run `make lints` to check types with Pyrefly
 
 ## 📦 Submitting Changes
 
@@ -326,9 +338,9 @@ test: add performance benchmarks
 
 ### 4. PR Checklist
 
-- [ ] Tests pass locally (`make test`)
-- [ ] Code is formatted (`make format`)
-- [ ] Type checking passes (`make type-check`)
+- [ ] Tests pass locally (`make tests`)
+- [ ] Code is formatted and validated (`make check`)
+- [ ] Type checking passes (`make lints`)
 - [ ] Documentation updated
 - [ ] Changelog entry added (if applicable)
 
