@@ -25,7 +25,16 @@ if TYPE_CHECKING:
     from flext_target_oracle._models.singer import FlextTargetOracleModelsSinger
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextTargetOracleModelsBase": ".base",
+    "FlextTargetOracleModelsCommands": ".commands",
+    "FlextTargetOracleModelsErrorMetadata": ".error_metadata",
+    "FlextTargetOracleModelsHealthStatus": ".health_status",
+    "FlextTargetOracleModelsResults": ".results",
+    "FlextTargetOracleModelsSettings": ".settings",
+    "FlextTargetOracleModelsSinger": ".singer",
+}
+__all__ = (
     "FlextTargetOracleModelsBase",
     "FlextTargetOracleModelsCommands",
     "FlextTargetOracleModelsErrorMetadata",
@@ -35,26 +44,4 @@ __all__: tuple[str, ...] = (
     "FlextTargetOracleModelsSinger",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextTargetOracleModelsBase": ".base",
-        "FlextTargetOracleModelsCommands": ".commands",
-        "FlextTargetOracleModelsErrorMetadata": ".error_metadata",
-        "FlextTargetOracleModelsHealthStatus": ".health_status",
-        "FlextTargetOracleModelsResults": ".results",
-        "FlextTargetOracleModelsSettings": ".settings",
-        "FlextTargetOracleModelsSinger": ".singer",
-    },
-    public_exports=__all__,
-    deferred_members=(
-        "FlextTargetOracleModelsBase",
-        "FlextTargetOracleModelsCommands",
-        "FlextTargetOracleModelsErrorMetadata",
-        "FlextTargetOracleModelsHealthStatus",
-        "FlextTargetOracleModelsResults",
-        "FlextTargetOracleModelsSettings",
-        "FlextTargetOracleModelsSinger",
-    ),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

@@ -32,7 +32,24 @@ if TYPE_CHECKING:
     )
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "c": "flext_target_oracle",
+    "config": "flext_target_oracle",
+    "d": "flext_target_oracle",
+    "e": "flext_db_oracle",
+    "h": "flext_target_oracle",
+    "m": "flext_target_oracle",
+    "main": "flext_target_oracle",
+    "p": "flext_target_oracle",
+    "r": "flext_target_oracle",
+    "s": "flext_meltano",
+    "settings": "flext_target_oracle",
+    "t": "flext_target_oracle",
+    "target_oracle": "flext_target_oracle",
+    "u": "flext_target_oracle",
+    "x": "flext_target_oracle",
+}
+__all__ = (
     "c",
     "config",
     "d",
@@ -50,25 +67,4 @@ __all__: tuple[str, ...] = (
     "x",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "c": "flext_target_oracle",
-        "config": "flext_target_oracle",
-        "d": "flext_target_oracle",
-        "e": "flext_db_oracle",
-        "h": "flext_target_oracle",
-        "m": "flext_target_oracle",
-        "main": "flext_target_oracle",
-        "p": "flext_target_oracle",
-        "r": "flext_target_oracle",
-        "s": "flext_meltano",
-        "settings": "flext_target_oracle",
-        "t": "flext_target_oracle",
-        "target_oracle": "flext_target_oracle",
-        "u": "flext_target_oracle",
-        "x": "flext_target_oracle",
-    },
-    public_exports=__all__,
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

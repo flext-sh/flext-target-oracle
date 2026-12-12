@@ -16,11 +16,10 @@ if TYPE_CHECKING:
     from flext_target_oracle.application.loader import FlextTargetOracleLoader
 
 
-__all__: tuple[str, ...] = ("FlextTargetOracle", "FlextTargetOracleLoader")
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextTargetOracle": ".client",
+    "FlextTargetOracleLoader": ".loader",
+}
+__all__ = ("FlextTargetOracle", "FlextTargetOracleLoader")
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {"FlextTargetOracle": ".client", "FlextTargetOracleLoader": ".loader"},
-    public_exports=__all__,
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

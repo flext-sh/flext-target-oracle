@@ -15,12 +15,9 @@ if TYPE_CHECKING:
     from flext_target_oracle._constants.base import FlextTargetOracleConstantsBase
 
 
-__all__: tuple[str, ...] = ("FlextTargetOracleConstantsBase",)
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextTargetOracleConstantsBase": ".base",
+}
+__all__ = ("FlextTargetOracleConstantsBase",)
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {"FlextTargetOracleConstantsBase": ".base"},
-    public_exports=__all__,
-    deferred_members=("FlextTargetOracleConstantsBase",),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)
