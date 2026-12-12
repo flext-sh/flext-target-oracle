@@ -14,15 +14,14 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, Annotated
 
-from flext_core import FlextSettings, m, u
-from pydantic_settings import SettingsConfigDict
+from flext_core import FlextSettings, FlextSettingsConfig, m, u
 from typing_extensions import TypeForm
 
 
 class FlextTargetOracleSettings(FlextSettings):
     """Oracle Singer target settings; fields under ``settings.TargetOracle.*``."""
 
-    model_config = SettingsConfigDict(
+    model_config = FlextSettingsConfig.SettingsConfigDict(
         env_prefix="FLEXT_TARGET_ORACLE_",
         env_nested_delimiter="__",
         extra="ignore",
