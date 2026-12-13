@@ -68,9 +68,7 @@ class FlextTargetOracle:
             m.Meltano.SingerCatalog(
                 type=c.Meltano.SingerMessageType.CATALOG,
                 streams=tuple(
-                    m.Meltano.SingerCatalogEntry.model_validate(
-                        entry, from_attributes=True
-                    )
+                    entry.model_dump(by_alias=True, mode="json")
                     for entry in catalog_entries
                 ),
             ),
@@ -298,9 +296,7 @@ class FlextTargetOracle:
             m.TargetOracle.ProcessingSummary(
                 messages_processed=processed,
                 streams=list(self.schemas.keys()),
-                state=m.Meltano.SingerStateMessage.model_validate(
-                    self.state_message, from_attributes=True
-                ),
+                state=self.state_message.model_dump(by_alias=True, mode="json"),
             ),
         )
 

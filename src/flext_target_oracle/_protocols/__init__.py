@@ -29,7 +29,16 @@ if TYPE_CHECKING:
     from flext_target_oracle._protocols.singer import FlextTargetOracleProtocolsSinger
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextTargetOracleProtocolsBase": ".base",
+    "FlextTargetOracleProtocolsCommands": ".commands",
+    "FlextTargetOracleProtocolsErrorMetadata": ".error_metadata",
+    "FlextTargetOracleProtocolsHealthStatus": ".health_status",
+    "FlextTargetOracleProtocolsResults": ".results",
+    "FlextTargetOracleProtocolsSettings": ".settings",
+    "FlextTargetOracleProtocolsSinger": ".singer",
+}
+__all__ = (
     "FlextTargetOracleProtocolsBase",
     "FlextTargetOracleProtocolsCommands",
     "FlextTargetOracleProtocolsErrorMetadata",
@@ -39,26 +48,4 @@ __all__: tuple[str, ...] = (
     "FlextTargetOracleProtocolsSinger",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextTargetOracleProtocolsBase": ".base",
-        "FlextTargetOracleProtocolsCommands": ".commands",
-        "FlextTargetOracleProtocolsErrorMetadata": ".error_metadata",
-        "FlextTargetOracleProtocolsHealthStatus": ".health_status",
-        "FlextTargetOracleProtocolsResults": ".results",
-        "FlextTargetOracleProtocolsSettings": ".settings",
-        "FlextTargetOracleProtocolsSinger": ".singer",
-    },
-    public_exports=__all__,
-    deferred_members=(
-        "FlextTargetOracleProtocolsBase",
-        "FlextTargetOracleProtocolsCommands",
-        "FlextTargetOracleProtocolsErrorMetadata",
-        "FlextTargetOracleProtocolsHealthStatus",
-        "FlextTargetOracleProtocolsResults",
-        "FlextTargetOracleProtocolsSettings",
-        "FlextTargetOracleProtocolsSinger",
-    ),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

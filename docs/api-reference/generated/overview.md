@@ -20,15 +20,15 @@
 - Project class: `integration`
 - Keywords: `data-loading`, `database`, `enterprise`, `etl`, `flext`, `library`,
   `oracle`, `typed`
-- Main facades: `FlextTargetOracleCli`, `FlextTargetOracleConfig`,
-  `FlextTargetOracleConstants`, `FlextTargetOracleModels`, `FlextTargetOracleProtocols`,
-  `FlextTargetOracleService`, `FlextTargetOracleSettings`, `FlextTargetOracleTypes` (+2
+- Main facades: `FlextTargetOracleVersion`, `FlextTargetOracleConfig`,
+  `FlextTargetOracleSettings`, `FlextTargetOracleService`, `FlextTargetOracleCli`,
+  `FlextTargetOracleConstants`, `FlextTargetOracleModels`, `FlextTargetOracleProtocols`
+  (+2 more)
+- Alias exports: `c`, `m`, `p`, `t`, `u`, `e`, `d`, `h`, `r`, `s`, `x`
+- Public symbol exports: `FlextTargetOracleVersion`, `FlextTargetOracleConfig`,
+  `config`, `FlextTargetOracleSettings`, `settings`, `FlextTargetOracleService`,
+  `target_oracle`, `FlextTargetOracleCli`, `main`, `FlextTargetOracleConstants` (+4
   more)
-- Alias exports: `c`, `d`, `e`, `h`, `m`, `p`, `r`, `s`, `t`, `u`, `x`
-- Public symbol exports: `FlextTargetOracleCli`, `FlextTargetOracleConfig`,
-  `FlextTargetOracleConstants`, `FlextTargetOracleModels`, `FlextTargetOracleProtocols`,
-  `FlextTargetOracleService`, `FlextTargetOracleSettings`, `FlextTargetOracleTypes`,
-  `FlextTargetOracleUtilities`, `FlextTargetOracleVersion` (+4 more)
 - Exported module shortcuts: *none*
 - Generated module pages: `7`
 
