@@ -22,26 +22,17 @@ if TYPE_CHECKING:
     )
 
 
-__all__: tuple[str, ...] = (
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextTargetOracleUtilitiesBase": ".base",
+    "FlextTargetOracleUtilitiesBootstrap": ".bootstrap",
+    "FlextTargetOracleUtilitiesErrors": ".errors",
+    "FlextTargetOracleUtilitiesObservability": ".observability",
+}
+__all__ = (
     "FlextTargetOracleUtilitiesBase",
     "FlextTargetOracleUtilitiesBootstrap",
     "FlextTargetOracleUtilitiesErrors",
     "FlextTargetOracleUtilitiesObservability",
 )
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {
-        "FlextTargetOracleUtilitiesBase": ".base",
-        "FlextTargetOracleUtilitiesBootstrap": ".bootstrap",
-        "FlextTargetOracleUtilitiesErrors": ".errors",
-        "FlextTargetOracleUtilitiesObservability": ".observability",
-    },
-    public_exports=__all__,
-    deferred_members=(
-        "FlextTargetOracleUtilitiesBootstrap",
-        "FlextTargetOracleUtilitiesErrors",
-        "FlextTargetOracleUtilitiesObservability",
-    ),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)
