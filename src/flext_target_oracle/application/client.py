@@ -8,7 +8,8 @@ from __future__ import annotations
 
 from collections.abc import MutableMapping, Sequence
 
-from flext_target_oracle import FlextTargetOracleSettings, c, m, p, r, settings, t, u
+import flext_target_oracle
+from flext_target_oracle import FlextTargetOracleSettings, c, m, p, r, t, u
 from flext_target_oracle.application import FlextTargetOracleLoader
 
 
@@ -49,14 +50,24 @@ class FlextTargetOracle:
                                 metadata={
                                     "inclusion": "available",
                                     "table-name": (
-                                        f"{settings.TargetOracle.table_prefix}{
+                                        f"{
+                                            (
+                                                flext_target_oracle.settings
+                                            ).TargetOracle.table_prefix
+                                        }{
                                             stream_name.replace(
                                                 chr(45), chr(95)
                                             ).replace(chr(46), chr(95))
-                                        }{settings.TargetOracle.table_suffix}"
+                                        }{
+                                            (
+                                                flext_target_oracle.settings
+                                            ).TargetOracle.table_suffix
+                                        }"
                                     ).upper(),
                                     "schema-name": (
-                                        settings.TargetOracle.default_target_schema
+                                        (
+                                            flext_target_oracle.settings
+                                        ).TargetOracle.default_target_schema
                                     ),
                                 },
                             ),
@@ -106,8 +117,10 @@ class FlextTargetOracle:
             m.TargetOracle.ExecuteResult(
                 name="flext-target-oracle",
                 status="ready",
-                oracle_host=settings.TargetOracle.oracle_host,
-                oracle_service=settings.TargetOracle.oracle_service_name,
+                oracle_host=flext_target_oracle.settings.TargetOracle.oracle_host,
+                oracle_service=(
+                    flext_target_oracle.settings
+                ).TargetOracle.oracle_service_name,
             ),
         )
 
@@ -221,8 +234,10 @@ class FlextTargetOracle:
         """Return static target metrics."""
         return m.TargetOracle.ImplementationMetrics(
             streams_configured=len(self.schemas),
-            batch_size=settings.TargetOracle.batch_size,
-            use_bulk_operations=settings.TargetOracle.use_bulk_operations,
+            batch_size=flext_target_oracle.settings.TargetOracle.batch_size,
+            use_bulk_operations=(
+                flext_target_oracle.settings
+            ).TargetOracle.use_bulk_operations,
         )
 
     def initialize(self) -> p.Result[bool]:
