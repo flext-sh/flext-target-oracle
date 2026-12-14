@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import flext_infra
+
 from flext_target_oracle import FlextTargetOracleSettings
 from flext_target_oracle.application import FlextTargetOracleLoader
 from tests import c, m, t, tm, u
@@ -22,7 +24,7 @@ if TYPE_CHECKING:
 _COUNT_QUERY_TEMPLATE = 'SELECT COUNT(*) AS "count" FROM {table}'
 
 
-@u.Tests.fixture
+@flext_infra.FlextInfraTestRunner.nodes.fixture
 def loader_config() -> FlextTargetOracleSettings:
     """Build deterministic configuration for loader tests.
 
@@ -101,8 +103,8 @@ class TestsFlextTargetOracleLoader:
         tm.that(result.success, is_=bool)
 
     @staticmethod
-    @c.Tests.MARK.integration
-    @c.Tests.MARK.docker
+    @flext_infra.FlextInfraTestRunner.nodes.mark.integration
+    @flext_infra.FlextInfraTestRunner.nodes.mark.docker
     def test_flush_batch_persists_records_to_real_oracle(
         oracle_config: FlextTargetOracleSettings,
         oracle_engine: FlextDbOracleApi,

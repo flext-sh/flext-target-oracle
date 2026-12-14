@@ -10,7 +10,7 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
 from flext_meltano import FlextMeltanoTargetServiceBase
 
@@ -50,7 +50,10 @@ class FlextTargetOracleService(FlextMeltanoTargetServiceBase):
         if command.format == c.TargetOracle.OUTPUT_FORMAT_TEXT:
             return r[str].ok("flext-target-oracle")
         return r[str].ok(
-            t.TargetOracle.STR_MAP_ADAPTER.dump_json(payload).decode(
+            u
+            .str_mapping_adapter()
+            .dump_json(payload)
+            .decode(
                 c.DEFAULT_ENCODING,
             ),
         )
@@ -109,7 +112,23 @@ class FlextTargetOracleService(FlextMeltanoTargetServiceBase):
         return r[str].ok("validation_ok")
 
 
-target_oracle: FlextTargetOracleService = FlextTargetOracleService.fetch_global()
-"""Module-level singleton facade for the flext_target_oracle namespace."""
+if TYPE_CHECKING:
+    target_oracle: FlextTargetOracleService
+
+
+def __getattr__(name: str) -> FlextTargetOracleService:
+    """Resolve the target_oracle singleton only when it is read.
+
+    Returns:
+        The validated process-wide singleton.
+
+    Raises:
+        AttributeError: For any other name.
+
+    """
+    if name == "target_oracle":
+        return FlextTargetOracleService.fetch_global()
+    raise AttributeError(name)
+
 
 __all__: list[str] = ["FlextTargetOracleService", "target_oracle"]
