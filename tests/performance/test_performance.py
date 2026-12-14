@@ -11,6 +11,8 @@ import time
 from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING
 
+import flext_infra
+
 from flext_target_oracle.application import FlextTargetOracle
 from tests import c, m, tm, u
 
@@ -18,9 +20,9 @@ if TYPE_CHECKING:
     from flext_target_oracle import FlextTargetOracleSettings
 
 
-@c.Tests.MARK.performance
-@c.Tests.MARK.integration
-@c.Tests.MARK.docker
+@flext_infra.FlextInfraTestRunner.nodes.mark.performance
+@flext_infra.FlextInfraTestRunner.nodes.mark.integration
+@flext_infra.FlextInfraTestRunner.nodes.mark.docker
 class TestsFlextTargetOraclePerformance:
     """Keep fast checks for throughput-sensitive code paths."""
 

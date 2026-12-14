@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import flext_infra
+
 from flext_target_oracle.application import FlextTargetOracle
 from tests import c, m, tm, u
 
@@ -16,8 +18,8 @@ if TYPE_CHECKING:
     from flext_target_oracle import FlextTargetOracleSettings
 
 
-@c.Tests.MARK.e2e
-@c.Tests.MARK.integration
+@flext_infra.FlextInfraTestRunner.nodes.mark.e2e
+@flext_infra.FlextInfraTestRunner.nodes.mark.integration
 class TestsFlextTargetOracleSinger:
     """Validate SCHEMA -> RECORD -> STATE happy path against real Oracle."""
 

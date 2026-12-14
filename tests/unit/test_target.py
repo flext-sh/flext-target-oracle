@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+import flext_infra
+
 from flext_target_oracle import FlextTargetOracleService, FlextTargetOracleSettings
 from flext_target_oracle.application import FlextTargetOracle
 from tests import c, m, p, t, tm, u
@@ -37,7 +39,7 @@ def _users_schema_message(
     return m.Meltano.SingerSchemaMessage.model_validate(payload)
 
 
-@u.Tests.fixture
+@flext_infra.FlextInfraTestRunner.nodes.fixture
 def target(oracle_config: FlextTargetOracleSettings) -> FlextTargetOracle:
     """Create a target bound to the real Oracle container (no mocks).
 
@@ -48,18 +50,18 @@ def target(oracle_config: FlextTargetOracleSettings) -> FlextTargetOracle:
     return FlextTargetOracle(settings=oracle_config)
 
 
-@c.Tests.MARK.integration
+@flext_infra.FlextInfraTestRunner.nodes.mark.integration
 class TestsFlextTargetOracleTarget:
     """Behavioral contract for the Oracle target against the real container."""
 
-    @c.Tests.MARK.docker
+    @flext_infra.FlextInfraTestRunner.nodes.mark.docker
     @staticmethod
     def test_initialize_and_connection(target: FlextTargetOracle) -> None:
         """Test initialize and connection."""
         tm.ok(target.initialize())
         tm.ok(target.test_connection())
 
-    @c.Tests.MARK.docker
+    @flext_infra.FlextInfraTestRunner.nodes.mark.docker
     @staticmethod
     def test_execute_returns_ready_status(target: FlextTargetOracle) -> None:
         """Test execute returns ready status."""
@@ -68,7 +70,7 @@ class TestsFlextTargetOracleTarget:
         tm.that(result.value.status, eq="ready")
         tm.that(result.value.oracle_host, eq="localhost")
 
-    @c.Tests.MARK.docker
+    @flext_infra.FlextInfraTestRunner.nodes.mark.docker
     @staticmethod
     def test_validate_configuration(target: FlextTargetOracle) -> None:
         # NOTE (multi-agent): mro-rn88 — ADR-005/CQRS: config validation moved off
@@ -83,7 +85,7 @@ class TestsFlextTargetOracleTarget:
         result = service.run_validate(command)
         tm.ok(result)
 
-    @c.Tests.MARK.docker
+    @flext_infra.FlextInfraTestRunner.nodes.mark.docker
     @staticmethod
     def test_discover_catalog_uses_registered_schemas(
         target: FlextTargetOracle,
@@ -95,7 +97,7 @@ class TestsFlextTargetOracleTarget:
         tm.ok(catalog_result)
         tm.that(catalog_result.value.streams[0].stream, eq="users")
 
-    @c.Tests.MARK.docker
+    @flext_infra.FlextInfraTestRunner.nodes.mark.docker
     @staticmethod
     def test_process_record_and_state_messages(target: FlextTargetOracle) -> None:
         """Test process record and state messages."""
@@ -117,7 +119,7 @@ class TestsFlextTargetOracleTarget:
         bookmarks_obj = tm.instance(state_value.get("bookmarks"), dict)
         tm.that(bookmarks_obj.get("users"), eq=1)
 
-    @c.Tests.MARK.docker
+    @flext_infra.FlextInfraTestRunner.nodes.mark.docker
     @staticmethod
     def test_process_singer_messages_flushes_loader(
         target: FlextTargetOracle,
@@ -144,14 +146,14 @@ class TestsFlextTargetOracleTarget:
         tm.ok(result)
         tm.that(result.value.messages_processed, eq=3)
 
-    @c.Tests.MARK.docker
+    @flext_infra.FlextInfraTestRunner.nodes.mark.docker
     @staticmethod
     def test_unsupported_message_type_fails(target: FlextTargetOracle) -> None:
         """Test unsupported message type fails."""
         result = target.write_record('{"type": "UNKNOWN"}')
         tm.fail(result)
 
-    @c.Tests.MARK.docker
+    @flext_infra.FlextInfraTestRunner.nodes.mark.docker
     @staticmethod
     def test_invalid_json_payload_maps_to_processing_failure(
         target: FlextTargetOracle,
@@ -166,7 +168,7 @@ class TestsFlextTargetOracleTarget:
         exceptions = u.TargetOracle.Exceptions
         tm.that(issubclass(exceptions.ProcessingError, Exception), eq=True)
 
-    @c.Tests.MARK.docker
+    @flext_infra.FlextInfraTestRunner.nodes.mark.docker
     @staticmethod
     def test_metrics_and_write_record_contract(target: FlextTargetOracle) -> None:
         """Test metrics and write record contract."""
@@ -178,7 +180,7 @@ class TestsFlextTargetOracleTarget:
         )
         tm.fail(result)
 
-    @c.Tests.MARK.docker
+    @flext_infra.FlextInfraTestRunner.nodes.mark.docker
     @staticmethod
     def test_write_record_inserts_oracle_record(
         target: FlextTargetOracle,
