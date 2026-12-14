@@ -200,7 +200,7 @@ class FlextTargetOracleLoader(FlextMeltanoServiceBase):
         column_mappings = u.json_mapping_adapter().validate_python(
             column_mappings_result.value,
         )
-        stream_mappings = t.TargetOracle.STR_MAP_ADAPTER.validate_python(
+        stream_mappings = u.str_mapping_adapter().validate_python(
             column_mappings.get(stream_name, {}),
         )
         ignored_columns = frozenset(self.target_config.TargetOracle.ignored_columns)
@@ -1025,7 +1025,10 @@ class FlextTargetOracleLoader(FlextMeltanoServiceBase):
             c.TargetOracle.STORAGE_MODE_HYBRID,
         }:
             params[self.target_config.TargetOracle.json_column_name.upper()] = (
-                t.TargetOracle.FLAT_CONTAINER_MAP_ADAPTER.dump_json(record).decode(
+                u
+                .json_mapping_adapter()
+                .dump_json(record)
+                .decode(
                     c.DEFAULT_ENCODING,
                 )
             )
