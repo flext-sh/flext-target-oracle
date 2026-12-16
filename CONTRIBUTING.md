@@ -38,47 +38,55 @@
 
 <!-- TOC END -->
 
-Thank you for your interest in contributing to FLEXT Target Oracle! This document
-provides guidelines and instructions for contributing to the project.
+**Revision:** 2026-12-16.1 · **Date:** 2026-12-16
+
+**Author:** Marlon Costa <marlon.costa@datacosmos.com.br>
 
 ## 🏗️ Development Setup
 
 ### Prerequisites
 
-- Python 3.13+
-- Docker and Docker Compose (for Oracle database)
-- Poetry for dependency management
-- Git
+- Python 3.13, as declared in [pyproject.toml](pyproject.toml)
+- Docker and Docker Compose (for Oracle-backed tests)
+- Mise and uv for tool and dependency management, provisioned through `make setup`
+- Git and GNU Make
 
 ### Setting Up Your Development Environment
 
-1. **Clone the repository:**
+Run Make from the root of your active checkout. In a FLEXT workspace, use
+the workspace root and follow the
+[Build & Test contract](https://github.com/flext-sh/flext/blob/0.12.0-dev/AGENTS.md#build--test).
+For a standalone checkout, follow these steps.
+
+1. **Clone the repository**
 
    ```bash
    git clone https://github.com/flext-sh/flext-target-oracle.git
    cd flext-target-oracle
    ```
 
-1. **Install dependencies:**
+1. **Install dependencies**
 
    ```bash
-   make dev-setup
-   # or
-   make setup --all-extras
-   pip install -r requirements-test.txt
+   make setup
    ```
 
-1. **Start Oracle container:**
+   Setup installs the committed `mise.lock` and `uv.lock`, including the declared
+   extras and dependency groups, and configures the local Git hooks.
+
+1. **Prepare Oracle-backed tests**
+
+   Ensure Docker and Docker Compose are available. The `shared_oracle_container`
+   fixture in [tests/conftest.py](tests/conftest.py) starts or reuses the shared
+   Oracle test container and prepares its test user. Follow the
+   [connectivity prerequisites](https://github.com/flext-sh/flext/blob/0.12.0-dev/AGENTS.md#production-readiness-and-connectivity-tests)
+   before running service-dependent tests.
+
+1. **Check the available commands and validate the checkout**
 
    ```bash
-   make oracle-start
-   ```
-
-1. **Run tests to verify setup:**
-
-   ```bash
-   make test-unit # Unit tests (no Docker required)
-   make test      # All tests (requires Oracle)
+   make help
+   make lints
    ```
 
 ## 🧪 Testing
@@ -87,50 +95,35 @@ provides guidelines and instructions for contributing to the project.
 
 ```text
 tests/
-├── unit/         # Fast unit tests with mocked dependencies
-├── integration/  # Tests with real Oracle database
-├── e2e/         # End-to-end workflow tests
-└── performance/ # Performance benchmarks
+├── unit/         # Component behavior, including Oracle-backed loader cases
+├── integration/  # Interactions with Oracle Database
+├── e2e/          # End-to-end workflow tests
+└── performance/  # Performance benchmarks
 ```
 
 ### Running Tests
 
 ```bash
-# All tests
-make test
+# Incremental tests selected by Testmon
+make tests
 
-# Specific test categories
-make test-unit        # Unit tests only
-make test-integration # Integration tests
-make test-e2e         # End-to-end tests
+# Focus on the loader in a standalone checkout
+make tests TESTS=tests/unit/test_loader.py
 
-# With coverage
-make coverage
-
-# Run specific test
-pytest tests/unit/test_loader.py::TestOracleLoaderConnection::test_connect_success -v
+# Complete applicable inventory, when explicitly required
+make tests-full
 ```
+
+Use `TESTS` to select paths or pytest node IDs. The runner records results under
+`.reports/tests/`. Coverage settings live in [pyproject.toml](pyproject.toml).
 
 ### Writing Tests
 
-1. **Unit Tests**: Mock all external dependencies
-
-   ```python
-   @pytest.mark.unit
-   def test_feature(mock_oracle_api):
-       # Test isolated functionality
-   ```
-
-1. **Integration Tests**: Use real Oracle database
-
-   ```python
-   @pytest.mark.integration
-   @pytest.mark.oracle
-   def test_database_operation(oracle_loader, oracle_engine):
-       # Test with real database
-   ```
-
-1. **Use fixtures** from `conftest.py` for common test data and setup
+Use the `oracle_loader` and `oracle_engine` fixtures from
+[tests/conftest.py](tests/conftest.py) for database operations. The
+[loader tests](tests/unit/test_loader.py) show how to buffer a record,
+finalize a batch and check the rows persisted in Oracle. Derive expected
+configuration values from the same typed settings the loader receives.
 
 ## 📝 Code Style
 
@@ -138,59 +131,45 @@ pytest tests/unit/test_loader.py::TestOracleLoaderConnection::test_connect_succe
 
 - **Type Hints**: All code must be fully typed
 - **Docstrings**: Google-style docstrings for all public APIs
-- **Formatting**: Black + Ruff (configured in `pyproject.toml`)
-- **Imports**: Organized with isort
+- **Formatting**: Ruff (configured in `pyproject.toml`)
+- **Imports**: Organized by Ruff's isort rules
+- **Type Checking**: Pyrefly
 
 ### Automated Checks
 
 ```bash
-# Format code
-make format
-
-# Run linters
-make lint
-
-# Type checking
-make type-check
-
-# All quality checks
+# Converge generation, repairs and formatting locally, then validate
 make check
+
+# Read-only format, lint and type checks with Ruff and Pyrefly
+make lints
+
+# Complete validation, when explicitly required
+make check-full
 ```
+
+Run `make help` for the declared command surface. CI and commit hooks run the
+validation phase without local convergence.
 
 ### Pre-commit Hooks
 
-Install pre-commit hooks to run checks automatically:
-
-```bash
-pre-commit install
-```
+`make setup` provisions `prek` and installs the hooks that invoke
+[.github/scripts/validate-git-hook.sh](.github/scripts/validate-git-hook.sh).
+The runner supplies `PREK_HOOK_STAGE`, which the [Makefile](Makefile) uses to
+select the commit-stage checks in [.pre-commit-config.yaml](.pre-commit-config.yaml).
 
 ## 🏛️ Architecture
 
 ### Key Components
 
-1. **Target Class** (`src/flext_target_oracle/target.py`):
-
-   - Main Singer target implementation
-   - Implements `FlextSingerUnifiedInterface`
-   - Handles message routing and state management
-
-1. **Loader Class** (`src/flext_target_oracle/loader.py`):
-
-   - Core data loading logic
-   - DDL/DML operations via `flext-db-oracle`
-   - Schema flattening and type mapping
-
-1. **Configuration** (`src/flext_target_oracle/settings.py`):
-
-   - Pydantic models for configuration
-   - Validation and defaults
-   - Feature flags and customization
-
-1. **Exceptions** (`src/flext_target_oracle/exceptions.py`):
-
-   - Custom exception hierarchy
-   - Specific error scenarios
+- [FlextTargetOracleService](src/flext_target_oracle/api.py) handles the
+  target's about, load and validation commands.
+- [FlextTargetOracle](src/flext_target_oracle/application/client.py) processes
+  Singer messages and finalizes streams.
+- [FlextTargetOracleLoader](src/flext_target_oracle/application/loader.py)
+  buffers records and uses `FlextDbOracleApi` for database operations.
+- [FlextTargetOracleSettings](src/flext_target_oracle/_settings.py) validates
+  runtime settings under `TargetOracle`.
 
 ### Design Principles
 
@@ -203,24 +182,10 @@ pre-commit install
 
 ### 1. Configuration Options
 
-Add new fields to `FlextOracleTargetSettings`:
-
-```python
-from __future__ import annotations
-
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
-
-
-class FlextOracleTargetSettings(m.BaseModel):
-    my_new_option: bool = u.Field(default=False, description="Enable my new feature")
-```
+Declare environment-specific options in the `TargetOracle` group of
+`FlextTargetOracleSettings`. Pass the validated settings to the loader.
+Keep project configuration in
+[target-oracle.yaml](src/flext_target_oracle/config/target-oracle.yaml).
 
 ### 2. New Functionality
 
@@ -231,11 +196,8 @@ class FlextOracleTargetSettings(m.BaseModel):
 
 ### 3. Database Features
 
-For new DDL/DML operations:
-
-1. Implement in `flext-db-oracle` first
-1. Use via `FlextDbOracleApi` in loader
-1. Never generate SQL directly in target
+Implement database operations in `flext-db-oracle` first. Call them through
+`FlextDbOracleApi` in the loader.
 
 ## 📚 Documentation
 
@@ -248,66 +210,33 @@ For new DDL/DML operations:
 
 ### Documentation Style
 
-```python
-from __future__ import annotations
-
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
-
-
-def process_record(
-    self, stream_name: str, record: FlextTypes.Dict, schema: FlextTypes.Dict
-) -> p.Result[bool]:
-    """Process a single record for insertion.
-
-    Args:
-        stream_name: Name of the Singer stream
-        record: Record data to process
-        schema: Singer schema for validation
-
-    Returns:
-        r indicating success/failure
-
-    Raises:
-        FlextOracleTargetProcessingError: If processing fails
-    """
-```
+Describe inputs, return values and failure behavior. For example, the
+`load_record` docstring in [loader.py](src/flext_target_oracle/application/loader.py)
+explains when the loader buffers a record and when it flushes the batch.
 
 ## 🐛 Debugging
 
 ### Debug Mode
 
-Set environment variables:
-
-```bash
-export FLEXT_DEBUG=true
-export FLEXT_LOG_LEVEL=DEBUG
-```
+Pass the failing pytest node ID to `make tests` through `TESTS` and inspect
+the test report. Exclude credentials and record contents from shared logs.
 
 ### Common Issues
 
 1. **Import Errors**: Ensure all FLEXT dependencies are installed
 1. **Oracle Connection**: Check Docker container is running
-1. **Type Errors**: Run `mypy` to catch type issues
+1. **Type Errors**: Run `make lints` to check types with Pyrefly
 
 ## 📦 Submitting Changes
 
 ### 1. Branch Naming
 
-- `feature/description` - New features
-- `fix/description` - Bug fixes
-- `docs/description` - Documentation
-- `refactor/description` - Code refactoring
+Use `ai-hub wip start` with your claimed Bead to create its dedicated
+`wip/<bead-id>` branch and worktree from the integration tip.
 
 ### 2. Commit Messages
 
-Follow conventional commits:
+Use conventional commit messages that describe the change.
 
 ```text
 feat: add bulk merge support
@@ -318,17 +247,16 @@ test: add performance benchmarks
 
 ### 3. Pull Request Process
 
-1. **Create PR** with clear description
-1. **Ensure CI passes** (all tests, linting)
-1. **Update documentation** if needed
-1. **Add tests** for new functionality
-1. **Request review** from maintainers
+1. Update the documentation and add tests for any new behavior.
+1. Run `make lints` and the tests covering your change.
+1. Use `ai-hub wip save` to validate the candidate and open a draft PR.
+1. Request review and verify the required checks on the latest PR commit.
 
 ### 4. PR Checklist
 
-- [ ] Tests pass locally (`make test`)
-- [ ] Code is formatted (`make format`)
-- [ ] Type checking passes (`make type-check`)
+- [ ] Tests pass locally (`make tests`)
+- [ ] Code is formatted and validated (`make check`)
+- [ ] Type checking passes (`make lints`)
 - [ ] Documentation updated
 - [ ] Changelog entry added (if applicable)
 
