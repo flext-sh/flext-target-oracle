@@ -167,6 +167,7 @@ from collections.abc import (
     MutableSequence,
     Sequence,
 )
+
 """Oracle target configuration using FLEXT Value patterns."""
 
 from flext_core import m, p
