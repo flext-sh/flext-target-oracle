@@ -583,7 +583,7 @@ def _insert_batch(self, table_name: str, records: list) -> p.Result[bool]:
     try:
         with self.oracle_api as connected_api:
             # Each record inserted individually (not optimal)
-            for record in records:
+            for _record in records:
                 result = connected_api.execute_ddl(sql)  # Should be execute_dml
                 if result.failure:
                     return r[bool].fail(f"Insert failed: {result.error}")

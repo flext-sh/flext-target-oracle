@@ -10,6 +10,26 @@
   - [Daily Development Commands](#daily-development-commands)
   - [Testing Workflow](#testing-workflow)
   - [Code Quality Standards](#code-quality-standards)
+- [FLEXT Pattern Implementation](#flext-pattern-implementation)
+  - [r Railway Pattern](#r-railway-pattern)
+  - [Configuration Patterns](#configuration-patterns)
+  - [Logging Patterns](#logging-patterns)
+- [Oracle Integration Development](#oracle-integration-development)
+  - [Database Connection Testing](#database-connection-testing)
+  - [Table Management Development](#table-management-development)
+- [Debugging and Troubleshooting](#debugging-and-troubleshooting)
+  - [Common Development Issues](#common-development-issues)
+  - [Debugging Tools](#debugging-tools)
+- [Testing Development](#testing-development)
+  - [Writing New Tests](#writing-new-tests)
+  - [Test Data Management](#test-data-management)
+- [Performance Development](#performance-development)
+  - [Batch Size Optimization](#batch-size-optimization)
+  - [Memory Usage Monitoring](#memory-usage-monitoring)
+- [Contributing Guidelines](#contributing-guidelines)
+  - [Pull Request Checklist](#pull-request-checklist)
+  - [Commit Message Format](#commit-message-format)
+  - [Review Process](#review-process)
 
 <!-- TOC END -->
 
@@ -136,6 +156,7 @@ from collections.abc import (
 
 # ✅ GOOD: FLEXT patterns
 from flext_cli import u
+from typing import Never
 
 
 def operation() -> p.Result[Data]:
@@ -156,18 +177,20 @@ class Config(m.Value):
     @classmethod
     def validate_field(cls, v: str) -> str:
         if not v.strip():
-            raise ValueError("u.Field cannot be empty")
+            msg = "u.Field cannot be empty"
+            raise ValueError(msg)
         return v
 
 
 # ❌ AVOID: Exceptions without context
-def bad_operation():
-    raise Exception("Something went wrong")  # No context!
+def bad_operation() -> Never:
+    msg = "Something went wrong"
+    raise Exception(msg)  # No context!
 
 
 # ❌ AVOID: Unvalidated configuration
 class BadConfig:
-    def __init__(self, field):
+    def __init__(self, field) -> None:
         self.field = field  # No validation!
 ```
 ## FLEXT Pattern Implementation

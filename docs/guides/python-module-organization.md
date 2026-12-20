@@ -12,7 +12,7 @@
   - [Simplified Structure (Current Approach)](#simplified-structure-current-approach)
 - [📋 FLEXT Pattern Implementation Standards](#flext-pattern-implementation-standards)
   - [r Railway Pattern Usage](#r-railway-pattern-usage)
-  - [p.Value Configuration Pattern](#mvalue-configuration-pattern)
+  - [m.Value Configuration Pattern](#mvalue-configuration-pattern)
   - [Structured Logging Pattern](#structured-logging-pattern)
 - [🔧 Module Dependency Patterns](#module-dependency-patterns)
   - [Dependency Direction (Clean Architecture)](#dependency-direction-clean-architecture)
@@ -158,6 +158,8 @@ __version__ = "0.9.9"
 
 ```python
 from __future__ import annotations
+from enum import StrEnum, unique
+from flext_core import m, p
 
 from collections.abc import (
     Iterable,
@@ -167,10 +169,8 @@ from collections.abc import (
     MutableSequence,
     Sequence,
 )
-"""Oracle target configuration using FLEXT Value patterns."""
 
-from flext_core import m, p
-from enum import StrEnum, unique
+"""Oracle target configuration using FLEXT Value patterns."""
 
 
 class LoadMethod(StrEnum):
@@ -506,7 +506,8 @@ class FlextOracleTargetSettings(m.Value):
     @classmethod
     def validate_host(cls, v: str) -> str:
         if not v or v.isspace():
-            raise ValueError("Oracle host cannot be empty")
+            msg = "Oracle host cannot be empty"
+            raise ValueError(msg)
         return v.strip()
 
     def validate_domain_rules(self) -> p.Result[bool]:

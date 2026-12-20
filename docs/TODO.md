@@ -4,7 +4,7 @@
 
 - [🚨 DESVIOS CRÍTICOS DE ARQUITETURA](#desvios-criticos-de-arquitetura)
   - [1. DUPLICAÇÃO DE EXCEÇÕES - ⚠️ DOCUMENTADO, IMPLEMENTAÇÃO PENDENTE](#1-duplicacao-de-excecoes-documentado-implementacao-pendente)
-  - [2. USO INCORRETO DE execute_ddl PARA DML - ⚠️ DOCUMENTADO, IMPLEMENTAÇÃO PENDENTE](#2-uso-incorreto-de-execute_ddl-para-dml-documentado-implementacao-pendente)
+  - [2. USO INCORRETO DE execute\_ddl PARA DML - ⚠️ DOCUMENTADO, IMPLEMENTAÇÃO PENDENTE](#2-uso-incorreto-de-execute_ddl-para-dml-documentado-implementacao-pendente)
   - [3. FALTA DE DEPENDÊNCIA SINGER SDK - PRIORIDADE ALTA](#3-falta-de-dependencia-singer-sdk-prioridade-alta)
   - [4. IMPLEMENTAÇÃO INCOMPLETA DE SINGER TARGET - PRIORIDADE ALTA](#4-implementacao-incompleta-de-singer-target-prioridade-alta)
 - [⚠️ PROBLEMAS DE IMPLEMENTAÇÃO](#problemas-de-implementacao)
@@ -298,7 +298,7 @@ from collections.abc import (
 )
 
 
-def _evolve_table_schema(self, table_name: str, new_schema: dict):
+def _evolve_table_schema(self, table_name: str, new_schema: dict) -> None:
     # Implementar ALTER TABLE baseado em diff de schema
     ...
 ```
@@ -393,13 +393,13 @@ from collections.abc import (
 
 
 @pytest.fixture
-def oracle_connection():
+def oracle_connection() -> None:
     # Fixture para conexão Oracle real em testes de integração
     ...
 
 
 @pytest.fixture
-def malicious_data():
+def malicious_data() -> None:
     # Fixture para testar SQL injection
     ...
 ```
