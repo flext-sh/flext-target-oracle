@@ -160,20 +160,15 @@ def _handle_record(self, message: p.Dict) -> p.Result[bool]:
 ```python
 from __future__ import annotations
 
-from collections.abc import (
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    Sequence,
-)
+from flext_target_oracle import p, r, u
+
+logger = u.fetch_logger(__name__)
 
 
-def _handle_state(self, message: p.Dict) -> p.Result[bool]:
+def _handle_state(message: p.Dict) -> p.Result[bool]:
     """Handle STATE message - forwarded to orchestrator."""
     # State messages are typically handled by Meltano/orchestrator
-    logger.debug("State message received - forwarding to Meltano")
+    logger.debug("State message received - forwarding to Meltano", state=message)
     return r[bool].ok(value=True)
 ```
 
@@ -210,7 +205,7 @@ confirms those statuses for the current implementation nor closes the findings.
 
 **Current Non-Standard Implementation**:
 
-```python
+```text
 from __future__ import annotations
 
 from collections.abc import (
@@ -564,7 +559,7 @@ def process_with_error_handling():
 
 ### Transaction Management
 
-```python
+```text
 from __future__ import annotations
 
 from collections.abc import (
@@ -583,7 +578,7 @@ def _insert_batch(self, table_name: str, records: list) -> p.Result[bool]:
     try:
         with self.oracle_api as connected_api:
             # Each record inserted individually (not optimal)
-            for record in records:
+            for _record in records:
                 result = connected_api.execute_ddl(sql)  # Should be execute_dml
                 if result.failure:
                     return r[bool].fail(f"Insert failed: {result.error}")
