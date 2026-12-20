@@ -10,7 +10,7 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import TYPE_CHECKING, Annotated
+from typing import Annotated
 
 from flext_meltano import FlextMeltanoTargetServiceBase
 
@@ -112,8 +112,8 @@ class FlextTargetOracleService(FlextMeltanoTargetServiceBase):
         return r[str].ok("validation_ok")
 
 
-if TYPE_CHECKING:
-    target_oracle: FlextTargetOracleService
+target_oracle: FlextTargetOracleService
+"""The process-wide target_oracle facade singleton; resolved on first read."""
 
 
 def __getattr__(name: str) -> FlextTargetOracleService:
