@@ -64,10 +64,7 @@ def docker_control() -> FlextTestsDocker:
         The resulting ``FlextTestsDocker``.
 
     """
-    return tk.shared(
-        "flext-oracle-db-test",
-        repository_root=Path(__file__).resolve().parents[2],
-    )
+    return tk.shared("flext-oracle-db-test")
 
 
 def _export_oracle_test_env(container_status: p.Tests.ContainerInfo) -> None:
@@ -196,7 +193,7 @@ def _provision_oracle_test_user(
         else:
             last_error = admin_connect_result.error or last_error
         sleep(2)
-    pytest.fail("Oracle test user provisioning failed after readiness")
+    pytest.fail(f"Oracle test user provisioning failed: {last_error}")
 
 
 @pytest.fixture(scope="session")
@@ -209,8 +206,7 @@ def shared_oracle_container(docker_control: FlextTestsDocker) -> str:
     """
     container_name = "flext-oracle-db-test"
     ensure_result = docker_control.execute()
-    if ensure_result.failure:
-        pytest.fail("Oracle container setup failed after readiness")
+    _ = tm.ok(ensure_result)
     _export_oracle_test_env(ensure_result.value)
     # Fast path: on a warm shared container the flext_test user already exists
     # (provisioned by the flext-db-oracle suite). Verify readiness with a direct
@@ -261,13 +257,12 @@ def oracle_engine(shared_oracle_container: str) -> Generator[FlextDbOracleApi]:
         }),
     )
     connect_result = api.connect()
-    if connect_result.failure:
-        pytest.fail("Oracle login failed after readiness")
+    _ = tm.ok(connect_result)
     health_result = api.oracle_services.execute_query('SELECT 1 AS "health" FROM DUAL')
     if health_result.failure:
         disconnect_result = api.disconnect()
         _ = disconnect_result
-        pytest.fail("Oracle health check failed after readiness")
+        pytest.fail(f"Oracle health check failed: {health_result.error}")
     yield api
     # Teardown must not turn a lost connection into an ERROR. When Oracle drops
     # mid-test the socket is already gone, so disconnect raises
@@ -428,8 +423,7 @@ def oracle_loader(
     _ = oracle_engine
     loader = FlextTargetOracleLoader(oracle_config)
     connect_result = loader.connect()
-    if connect_result.failure:
-        pytest.fail("Oracle loader login failed after readiness")
+    _ = tm.ok(connect_result)
     yield loader
     # Same contract as the api fixture: a connection already dropped by the server
     # must not surface as a teardown ERROR.
