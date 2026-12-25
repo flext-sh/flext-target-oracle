@@ -155,15 +155,11 @@ class TestsFlextTargetOracleOracle:
         tm.that(len(rows), eq=2)
         tm.that(
             rows[0].root,
-            eq={
-                "id": c.ParserBooleanToken.ONE,
-                "name": "John Doe",
-                "email": "john@example.com",
-            },
+            eq={"id": 1, "name": "John Doe", "email": "john@example.com"},
         )
         tm.that(
             rows[1].root,
-            eq={"id": "2", "name": "Jane Smith", "email": "jane@example.com"},
+            eq={"id": 2, "name": "Jane Smith", "email": "jane@example.com"},
         )
 
     @staticmethod
@@ -467,15 +463,15 @@ class TestsFlextTargetOracleOracle:
         singer_messages: Sequence[t.JsonValue],
         tmp_path: Path,
     ) -> None:
-        """Two runs keep every row: a repeated SCHEMA and a second run erase none."""
+        """Records sent again, in one run and in the next, store one row each."""
         for _ in range(2):
             output = _run_command(
-                oracle_config, tmp_path, *singer_messages, *singer_messages[:1]
+                oracle_config, tmp_path, *singer_messages[:3], *singer_messages
             )
             tm.that(output.exit_code, eq=0)
             tm.that(output.stdout, eq='{"bookmarks":{"users":{"version":1}}}\n')
         count = _query_scalar(
-            oracle_engine, 'SELECT COUNT(DISTINCT id) AS "count" FROM users', "count"
+            oracle_engine, 'SELECT COUNT(*) AS "count" FROM users', "count"
         )
         tm.that(int(count), eq=2)
 

@@ -56,9 +56,12 @@ class FlextTargetOracleSettings(FlextSettings):
         ] = 1
         table_prefix: Annotated[str, m.Field(description="Table name prefix")] = ""
         table_suffix: Annotated[str, m.Field(description="Table name suffix")] = ""
-        load_method: Annotated[str, m.Field(description="Oracle load strategy")] = (
-            "INSERT"
-        )
+        load_method: Annotated[
+            str,
+            m.Field(
+                description="Oracle load strategy; MERGE replaces the row of a key"
+            ),
+        ] = "MERGE"
         sdc_mode: Annotated[str, m.Field(description="Singer upsert mode")] = "insert"
         storage_mode: Annotated[str, m.Field(description="Record storage mode")] = (
             "flattened"

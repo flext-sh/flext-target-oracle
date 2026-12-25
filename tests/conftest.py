@@ -9,32 +9,18 @@ from __future__ import annotations
 
 import contextlib
 import os
-import secrets
 from collections.abc import Mapping, Sequence
 from pathlib import Path
-from time import monotonic, sleep
 from typing import TYPE_CHECKING
 
 import pytest
 from flext_db_oracle import FlextDbOracleApi, FlextDbOracleSettings
 from flext_tests import FlextTestsDocker
 
-from tests import (
-    FlextTargetOracleLoader,
-    FlextTargetOracleSettings,
-    c,
-    m,
-    p,
-    r,
-    t,
-    tk,
-    tm,
-)
+from tests import FlextTargetOracleLoader, FlextTargetOracleSettings, c, t, tk, tm, u
 
 if TYPE_CHECKING:
     from collections.abc import Generator
-
-_ORACLE_TEST_PASSWORD = secrets.token_hex(16)
 
 
 def pytest_configure(config: pytest.Config) -> None:
@@ -67,162 +53,32 @@ def docker_control() -> FlextTestsDocker:
     return tk.shared("flext-oracle-db-test")
 
 
-def _export_oracle_test_env(container_status: p.Tests.ContainerInfo) -> None:
-    """Export the shared Oracle test environment from container port state."""
-    resolved_port = next(
-        (
-            int(host_port)
-            for container_port, host_port in container_status.ports.items()
-            if container_port.startswith("1521") and host_port.isdigit()
-        ),
-        1522,
-    )
-    os.environ["TEST_ORACLE_HOST"] = "localhost"
-    os.environ["TEST_ORACLE_PORT"] = str(resolved_port)
-    os.environ["TEST_ORACLE_SERVICE"] = "FLEXTDB"
-    os.environ["TEST_ORACLE_USER"] = "flext_test"
-    os.environ["TEST_ORACLE_PASSWORD"] = _ORACLE_TEST_PASSWORD
-
-
-def _oracle_test_settings(username: str) -> FlextDbOracleSettings:
-    """Build typed Oracle settings for one test user from the exported env.
-
-    Returns:
-        The resulting ``FlextDbOracleSettings``.
-
-    """
-    return FlextDbOracleSettings.model_validate({
-        "DbOracle": {
-            "host": os.environ["TEST_ORACLE_HOST"],
-            "port": int(os.environ["TEST_ORACLE_PORT"]),
-            c.ContextKey.SERVICE_NAME: os.environ["TEST_ORACLE_SERVICE"],
-            "username": username,
-            "password": _ORACLE_TEST_PASSWORD,
-        },
-    })
-
-
-def _application_user_ready(
-    oracle_settings: FlextDbOracleSettings,
-) -> p.Result[bool]:
-    """Report whether the application user connects and answers a health query.
-
-    Returns:
-        The resulting ``p.Result[bool]``.
-
-    """
-    api = FlextDbOracleApi(settings=oracle_settings)
-    connect_result = api.connect()
-    if connect_result.failure:
-        return r[bool].from_failure(connect_result)
-    health_result = api.oracle_services.execute_query(
-        'SELECT 1 AS "health" FROM DUAL',
-    )
-    disconnect_result = api.disconnect()
-    _ = disconnect_result
-    return r[bool].ok(health_result.success)
-
-
-def _provision_user_account(admin_api: FlextDbOracleApi) -> str | None:
-    """Provision the flext_test user via the admin connection.
-
-    Returns:
-        The resulting failure message, or ``None`` on success.
-
-    """
-    last_error: str | None = None
-    user_query_result = admin_api.oracle_services.execute_query(
-        ('SELECT COUNT(*) AS "count" FROM all_users WHERE username = :username'),
-        m.ConfigMap(root={"username": "FLEXT_TEST"}),
-    )
-    if user_query_result.failure:
-        return user_query_result.error or "user probe failed"
-    raw_user_count = user_query_result.value[0].root["count"]
-    user_count = (
-        raw_user_count if isinstance(raw_user_count, int) else int(str(raw_user_count))
-    )
-    if user_count == 0:
-        create_user_result = admin_api.execute_sql(
-            f"CREATE USER flext_test IDENTIFIED BY {_ORACLE_TEST_PASSWORD}",
-        )
-        if create_user_result.failure:
-            last_error = create_user_result.error or last_error
-    alter_user_result = admin_api.execute_sql(
-        f"ALTER USER flext_test IDENTIFIED BY {_ORACLE_TEST_PASSWORD} ACCOUNT UNLOCK",
-    )
-    if alter_user_result.failure:
-        last_error = alter_user_result.error or last_error
-    grant_result = admin_api.execute_sql(
-        "GRANT CONNECT, RESOURCE, CREATE VIEW, CREATE SEQUENCE, "
-        "CREATE TABLE, CREATE PROCEDURE, CREATE TRIGGER, "
-        "UNLIMITED TABLESPACE TO flext_test",
-    )
-    if grant_result.failure:
-        last_error = grant_result.error or last_error
-    return last_error
-
-
-def _provision_oracle_test_user(
-    container_name: str,
-    oracle_settings: FlextDbOracleSettings,
-) -> str:
-    """Provision the test user through admin retry, then return the container.
-
-    Returns:
-        The resulting container name.
-
-    """
-    _ = container_name
-    admin_settings = _oracle_test_settings("system")
-    # Probe budget must stay below pytest case-timeout (30s) so unavailable
-    # Oracle becomes a skip, never a pytest-timeout setup ERROR.
-    deadline = monotonic() + 8
-    last_error = "Oracle application user is not ready yet"
-    while monotonic() < deadline:
-        admin_api = FlextDbOracleApi(settings=admin_settings)
-        admin_connect_result = admin_api.connect()
-        if admin_connect_result.success:
-            provision_error = _provision_user_account(admin_api)
-            if provision_error:
-                last_error = provision_error
-            admin_disconnect_result = admin_api.disconnect()
-            _ = admin_disconnect_result
-            if _application_user_ready(oracle_settings).success:
-                return container_name
-            last_error = last_error or "application user not ready after provision"
-        else:
-            last_error = admin_connect_result.error or last_error
-        sleep(2)
-    pytest.fail(f"Oracle test user provisioning failed: {last_error}")
-
-
 @pytest.fixture(scope="session")
 def shared_oracle_container(docker_control: FlextTestsDocker) -> str:
-    """Manage the Oracle container using tk with auto-start.
+    """Serve the shared Oracle container and publish how to reach it.
+
+    The container declares its own application user; the test reads that
+    declaration and never keeps a second credential.
 
     Returns:
-        The resulting ``str``.
+        The container name.
 
     """
-    container_name = "flext-oracle-db-test"
-    ensure_result = docker_control.execute()
-    _ = tm.ok(ensure_result)
-    _export_oracle_test_env(ensure_result.value)
-    # Fast path: on a warm shared container the flext_test user already exists
-    # (provisioned by the flext-db-oracle suite). Verify readiness with a direct
-    # application-user connection before falling back to admin provisioning, so
-    # first-test setup stays well under the per-test timeout.
-    oracle_settings = _oracle_test_settings(os.environ["TEST_ORACLE_USER"])
-    ready_api = FlextDbOracleApi(settings=oracle_settings)
-    ready_connect = ready_api.connect()
-    if ready_connect.success:
-        ready_health = ready_api.oracle_services.execute_query(
-            'SELECT 1 AS "health" FROM DUAL',
+    container = tm.ok(docker_control.execute())
+    declared = tm.ok(
+        docker_control.fetch_container_environment(
+            container.name, ("APP_USER", "APP_USER_PASSWORD", "ORACLE_DATABASE")
         )
-        _ = ready_api.disconnect()
-        if ready_health.success:
-            return container_name
-    return _provision_oracle_test_user(container_name, oracle_settings)
+    )
+    port = tm.ok(u.Tests.resolve_host_port(container, c.Tests.ORACLE_PORT))
+    os.environ["TEST_ORACLE_HOST"] = c.Tests.ORACLE_HOST
+    os.environ["TEST_ORACLE_PORT"] = str(port)
+    os.environ["TEST_ORACLE_SERVICE"] = declared["ORACLE_DATABASE"].get_secret_value()
+    os.environ["TEST_ORACLE_USER"] = declared["APP_USER"].get_secret_value()
+    os.environ["TEST_ORACLE_PASSWORD"] = declared[
+        "APP_USER_PASSWORD"
+    ].get_secret_value()
+    return container.name
 
 
 @pytest.fixture(scope="session")
@@ -237,22 +93,13 @@ def oracle_engine(shared_oracle_container: str) -> Generator[FlextDbOracleApi]:
     api = FlextDbOracleApi(
         settings=FlextDbOracleSettings.model_validate({
             "DbOracle": {
-                "host": os.getenv("TEST_ORACLE_HOST", c.Tests.ORACLE_HOST),
+                "host": os.environ["TEST_ORACLE_HOST"],
                 "port": int(
-                    os.getenv(
-                        "TEST_ORACLE_PORT",
-                        str(c.Tests.ORACLE_PORT),
-                    ),
+                    os.environ["TEST_ORACLE_PORT"],
                 ),
-                c.ContextKey.SERVICE_NAME: os.getenv(
-                    "TEST_ORACLE_SERVICE",
-                    c.Tests.ORACLE_SERVICE,
-                ),
-                "username": os.getenv(
-                    "TEST_ORACLE_USER",
-                    c.Tests.TEST_SCHEMA,
-                ),
-                "password": os.getenv("TEST_ORACLE_PASSWORD", _ORACLE_TEST_PASSWORD),
+                c.ContextKey.SERVICE_NAME: os.environ["TEST_ORACLE_SERVICE"],
+                "username": os.environ["TEST_ORACLE_USER"],
+                "password": os.environ["TEST_ORACLE_PASSWORD"],
             },
         }),
     )
@@ -302,22 +149,13 @@ def oracle_config(
     _ = (shared_oracle_container, isolate_target_oracle_env)
     return FlextTargetOracleSettings.model_validate({
         "TargetOracle": {
-            "oracle_host": os.getenv(
-                "TEST_ORACLE_HOST",
-                c.Tests.ORACLE_HOST,
-            ),
+            "oracle_host": os.environ["TEST_ORACLE_HOST"],
             "oracle_port": int(
-                os.getenv("TEST_ORACLE_PORT", str(c.Tests.ORACLE_PORT)),
+                os.environ["TEST_ORACLE_PORT"],
             ),
-            "oracle_service_name": os.getenv(
-                "TEST_ORACLE_SERVICE",
-                c.Tests.ORACLE_SERVICE,
-            ),
-            "oracle_user": os.getenv(
-                "TEST_ORACLE_USER",
-                c.Tests.TEST_SCHEMA,
-            ),
-            "oracle_password": os.getenv("TEST_ORACLE_PASSWORD", _ORACLE_TEST_PASSWORD),
+            "oracle_service_name": os.environ["TEST_ORACLE_SERVICE"],
+            "oracle_user": os.environ["TEST_ORACLE_USER"],
+            "oracle_password": os.environ["TEST_ORACLE_PASSWORD"],
             "default_target_schema": c.Tests.TEST_SCHEMA,
             "batch_size": 1000,
             "table_prefix": "",
