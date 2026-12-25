@@ -9,12 +9,13 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from typing import Annotated
+from collections.abc import Callable, Mapping
+from typing import Annotated, override
 
 from flext_meltano import FlextMeltanoTargetServiceBase
 
 from flext_target_oracle import c, m, p, r, t, u
+from flext_target_oracle.application import FlextTargetOracle
 
 
 class FlextTargetOracleService(FlextMeltanoTargetServiceBase):
@@ -24,6 +25,8 @@ class FlextTargetOracleService(FlextMeltanoTargetServiceBase):
         t.NonEmptyStr,
         m.Field(description="Canonical Singer target identifier."),
     ] = "target-oracle"
+
+    _client: FlextTargetOracle | None = m.PrivateAttr(default_factory=lambda: None)
 
     # NOTE (multi-agent): mro-rn88 — CQRS handlers: Command models are pure data; the
     # service (a flext-core FlextService via MRO) owns execution. Behavior moved here
@@ -58,25 +61,86 @@ class FlextTargetOracleService(FlextMeltanoTargetServiceBase):
             ),
         )
 
-    @staticmethod
     def run_load(
+        self,
         command: p.TargetOracle.OracleTargetLoadCommand,
     ) -> p.Result[str]:
-        """Initialize the target for loading from a load command message.
+        """Load the Singer messages on standard input into Oracle.
+
+        The base owns the protocol: it routes each message to the handlers below and
+        flushes at every STATE message.
 
         Args:
-            command: Load command carrying the config and state files.
+            command: Load command carrying the config file.
 
         Returns:
-            The load acknowledgement, or a failure result when the
-            settings cannot be loaded.
+            How many records were stored, or a failure when the settings, a
+            message or a store fails.
 
         """
         settings_result = u.TargetOracle.load_target_settings(command.config_file)
         if settings_result.failure:
             return r[str].from_failure(settings_result)
-        _ = command.state_file
-        return r[str].ok("load_ready")
+        client = FlextTargetOracle(settings_result.value)
+        self._client = client
+        load_result = u.Meltano.process_stdin(self).flat_map(lambda _: self.flush())
+        if load_result.failure:
+            return r[str].from_failure(load_result)
+        return r[str].ok(f"loaded {client.loader.total_records} records")
+
+    @override
+    def handle_schema(self, message: p.Meltano.SingerSchemaMessage) -> p.Result[bool]:
+        """Prepare the table of a stream; a repeated SCHEMA changes nothing.
+
+        Taps repeat SCHEMA messages, and preparing the table again would truncate the
+        rows of this run when ``truncate_before_load`` is set.
+
+        Returns:
+            The outcome of preparing the table.
+
+        """
+        return self._with_client(
+            lambda client: (
+                r[bool].ok(value=True)
+                if client.schemas.get(message.stream) == message
+                else client.process_singer_message(message)
+            ),
+        )
+
+    @override
+    def handle_record(self, message: p.Meltano.SingerRecordMessage) -> p.Result[bool]:
+        """Buffer one record for its table.
+
+        Returns:
+            The outcome of buffering the record.
+
+        """
+        return self._with_client(lambda client: client.process_singer_message(message))
+
+    @override
+    def flush(self, stream_name: str | None = None) -> p.Result[bool]:
+        """Store every buffered record.
+
+        Returns:
+            Success only when no buffered record was left out.
+
+        """
+        _ = stream_name
+        return self._with_client(lambda client: client.finalize().map(lambda _: True))
+
+    def _with_client(
+        self,
+        operation: Callable[[FlextTargetOracle], p.Result[bool]],
+    ) -> p.Result[bool]:
+        """Run one operation on the client that ``run_load`` built.
+
+        Returns:
+            The operation outcome, or a failure outside a load.
+
+        """
+        if self._client is None:
+            return r[bool].fail("target-oracle has no load in progress")
+        return operation(self._client)
 
     @staticmethod
     def run_validate(

@@ -80,7 +80,7 @@ class FlextTargetOracleCli:
         return (
             "Usage: target-oracle [validate|load|about]\n"
             "  validate  validate settings and connection\n"
-            "  load      initialize target for loading\n"
+            "  load      load the Singer messages on standard input\n"
             "  about     show project information"
         )
 

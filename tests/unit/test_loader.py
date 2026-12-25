@@ -63,18 +63,26 @@ class TestsFlextTargetOracleLoader:
         tm.that(result.success, is_=bool)
 
     @staticmethod
-    def test_load_record_buffers_and_finalize(
+    def test_finalize_fails_when_a_record_is_not_stored(
         loader_config: FlextTargetOracleSettings,
     ) -> None:
-        """load_record should buffer valid records and finalize returns model."""
+        """A record without a registered table stays out, and finalize says so."""
         loader = FlextTargetOracleLoader(loader_config)
         record: t.JsonMapping = {"id": 1, "name": "Alice"}
         load_result = loader.load_record("users", record)
         tm.ok(load_result)
         finalize_result = loader.finalize_all_streams()
+        tm.fail(finalize_result)
+        tm.that(str(finalize_result.error), has="1 records of users were not stored")
+
+    @staticmethod
+    def test_finalize_without_records_succeeds(
+        loader_config: FlextTargetOracleSettings,
+    ) -> None:
+        """Nothing to store is not a failure."""
+        finalize_result = FlextTargetOracleLoader(loader_config).finalize_all_streams()
         tm.ok(finalize_result)
-        tm.that(finalize_result.value, none=False)
-        tm.that(finalize_result.value.streams_processed, gte=0)
+        tm.that(finalize_result.value.total_records, eq=0)
 
     @staticmethod
     def test_ensure_table_exists_returns_result(
