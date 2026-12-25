@@ -37,7 +37,7 @@ class FlextTargetOracleModelsCommands:
         ] = "json"
 
     class OracleTargetLoadCommand(m.Command):
-        """Command to prepare target for data loading."""
+        """Command to load the Singer messages on standard input."""
 
         command_type: Annotated[
             t.NonEmptyStr,
@@ -50,10 +50,6 @@ class FlextTargetOracleModelsCommands:
         config_file: Annotated[
             str | None,
             m.Field(description="Path to JSON configuration file for target settings"),
-        ] = None
-        state_file: Annotated[
-            str | None,
-            m.Field(description="Path to Singer state file for incremental loads"),
         ] = None
 
     class OracleTargetValidateCommand(m.Command):

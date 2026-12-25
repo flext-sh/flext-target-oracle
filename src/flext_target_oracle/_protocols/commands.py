@@ -46,7 +46,6 @@ class FlextTargetOracleProtocolsCommands:
         command_id: t.NonEmptyStr
         issuer_id: t.NonEmptyStr | None
         config_file: str | None
-        state_file: str | None
 
     @runtime_checkable
     class OracleTargetValidateCommand(FlextMeltanoProtocols.BaseModel, Protocol):

@@ -800,13 +800,14 @@ class FlextTargetOracleLoader(FlextMeltanoServiceBase):
 
         """
         started_at = str(u.now())
-        records_failed = 0
         for stream_name, records in self.record_buffers.items():
             if records:
                 result = self._flush_batch(stream_name)
                 if result.failure:
-                    records_failed += len(records)
-                    self.log_error(f"Failed to flush {stream_name}: {result.error}")
+                    return r[p.TargetOracle.LoaderFinalizeResult].fail(
+                        f"{len(records)} records of {stream_name} were not stored: "
+                        f"{result.error}",
+                    )
         finalize_result = m.TargetOracle.LoaderFinalizeResult(
             total_records=self.total_records,
             streams_processed=len(self.record_buffers),
@@ -816,7 +817,7 @@ class FlextTargetOracleLoader(FlextMeltanoServiceBase):
                 started_at=started_at,
                 completed_at=str(u.now()),
                 records_loaded=self.total_records,
-                records_failed=records_failed,
+                records_failed=0,
             ),
             buffer_status={
                 stream: len(records) for stream, records in self.record_buffers.items()

@@ -41,8 +41,8 @@ integrations.
 The current [public service](https://github.com/flext-sh/flext-target-oracle/blob/0.12.0-dev/src/flext_target_oracle/api.py) is `FlextTargetOracleService`, exposed as
 `target_oracle` and based on `FlextMeltanoTargetServiceBase`. It documents a
 loader-based implementation. Its public command methods include `run_about`,
-`run_load`, and `run_validate`; a load-ready acknowledgement is not evidence that
-records were persisted or that every Singer SDK contract was exercised.
+`run_load`, and `run_validate`. `target-oracle load` reads Singer messages from
+standard input, stores the records and fails when any of them is not stored.
 
 Use the current [settings model](https://github.com/flext-sh/flext-target-oracle/blob/0.12.0-dev/src/flext_target_oracle/_settings.py) through its `TargetOracle`
 namespace. The implementation-status table and compliance roadmap below are the
