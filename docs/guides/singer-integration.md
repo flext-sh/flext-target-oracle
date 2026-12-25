@@ -39,10 +39,11 @@ FLEXT Target Oracle provides Oracle loading components for Singer-oriented
 integrations.
 
 The current [public service](https://github.com/flext-sh/flext-target-oracle/blob/0.12.0-dev/src/flext_target_oracle/api.py) is `FlextTargetOracleService`, exposed as
-`target_oracle` and based on `FlextMeltanoTargetServiceBase`. It documents a
-loader-based implementation. Its public command methods include `run_about`,
-`run_load`, and `run_validate`. `target-oracle load` reads Singer messages from
-standard input, stores the records and fails when any of them is not stored.
+`target_oracle` and based on `FlextMeltanoTargetServiceBase`. It declares
+one sink, `FlextTargetOracleSink`, which loads each stream into its table.
+`target-oracle --config FILE < messages` stores the records and returns the positions
+on standard output; it exits 1 when any record is not stored. `FILE` is a flat JSON of
+the target settings, such as `oracle_host`.
 
 Use the current [settings model](https://github.com/flext-sh/flext-target-oracle/blob/0.12.0-dev/src/flext_target_oracle/_settings.py) through its `TargetOracle`
 namespace. The implementation-status table and compliance roadmap below are the

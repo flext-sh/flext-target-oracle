@@ -13,9 +13,6 @@ from flext_core.lazy import install_lazy_exports
 
 if TYPE_CHECKING:
     from flext_target_oracle._protocols.base import FlextTargetOracleProtocolsBase
-    from flext_target_oracle._protocols.commands import (
-        FlextTargetOracleProtocolsCommands,
-    )
     from flext_target_oracle._protocols.error_metadata import (
         FlextTargetOracleProtocolsErrorMetadata,
     )
@@ -31,7 +28,6 @@ if TYPE_CHECKING:
 
 _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextTargetOracleProtocolsBase": ".base",
-    "FlextTargetOracleProtocolsCommands": ".commands",
     "FlextTargetOracleProtocolsErrorMetadata": ".error_metadata",
     "FlextTargetOracleProtocolsHealthStatus": ".health_status",
     "FlextTargetOracleProtocolsResults": ".results",
@@ -40,7 +36,6 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
 }
 __all__ = (
     "FlextTargetOracleProtocolsBase",
-    "FlextTargetOracleProtocolsCommands",
     "FlextTargetOracleProtocolsErrorMetadata",
     "FlextTargetOracleProtocolsHealthStatus",
     "FlextTargetOracleProtocolsResults",

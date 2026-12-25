@@ -15,19 +15,20 @@ import time
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
-import flext_infra
+from flext_infra import FlextInfraTestRunner
 
-from flext_target_oracle.application import FlextTargetOracle, FlextTargetOracleLoader
-from tests import c, m, p, t, tm, u
+from tests import FlextTargetOracleLoader, c, m, main, p, t, tm, u
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from flext_db_oracle import FlextDbOracleApi
 
-    from flext_target_oracle import FlextTargetOracleSettings
+    from tests import FlextTargetOracleSettings
 
 pytestmark = [
-    flext_infra.FlextInfraTestRunner.nodes.mark.integration,
-    flext_infra.FlextInfraTestRunner.nodes.mark.docker,
+    FlextInfraTestRunner.nodes.mark.integration,
+    FlextInfraTestRunner.nodes.mark.docker,
 ]
 
 
@@ -60,13 +61,31 @@ def _query_scalar(
     return str(rows[0].root[key])
 
 
-@flext_infra.FlextInfraTestRunner.nodes.mark.integration
-@flext_infra.FlextInfraTestRunner.nodes.mark.oracle
+def _run_command(
+    settings: FlextTargetOracleSettings, directory: Path, *messages: t.JsonValue
+) -> p.Cli.CommandOutput:
+    """Run the console entry point over a Singer stream with a flat configuration.
+
+    Returns:
+        What the command wrote and its exit code.
+
+    """
+    config = directory / "config.json"
+    config.write_text(settings.TargetOracle.model_dump_json(), "utf-8")
+    return u.Tests.cli_in_process(
+        main,
+        ["--config", str(config)],
+        stdin="\n".join(u.Cli.json_dumps(message).unwrap() for message in messages),
+    )
+
+
+@FlextInfraTestRunner.nodes.mark.integration
+@FlextInfraTestRunner.nodes.mark.oracle
 class TestsFlextTargetOracleOracle:
     """Integration tests with real Oracle database."""
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("clean_database")
+    @FlextInfraTestRunner.nodes.mark.usefixtures("clean_database")
     def test_create_simple_table(
         oracle_loader: FlextTargetOracleLoader,
         oracle_engine: FlextDbOracleApi,
@@ -83,7 +102,7 @@ class TestsFlextTargetOracleOracle:
         tm.ok(table_res)
         table_count = _query_scalar(
             oracle_engine,
-            "SELECT COUNT(*) AS c.Aggregation.COUNT FROM user_tables "
+            'SELECT COUNT(*) AS "count" FROM user_tables '
             "WHERE table_name = :table_name",
             c.Aggregation.COUNT,
             {"table_name": "TEST_USERS"},
@@ -107,7 +126,7 @@ class TestsFlextTargetOracleOracle:
         tm.that(columns, has="_SDC_LOADED_AT")
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("clean_database")
+    @FlextInfraTestRunner.nodes.mark.usefixtures("clean_database")
     def test_insert_and_retrieve_data(
         oracle_loader: FlextTargetOracleLoader,
         oracle_engine: FlextDbOracleApi,
@@ -136,19 +155,15 @@ class TestsFlextTargetOracleOracle:
         tm.that(len(rows), eq=2)
         tm.that(
             rows[0].root,
-            eq={
-                "id": c.ParserBooleanToken.ONE,
-                "name": "John Doe",
-                "email": "john@example.com",
-            },
+            eq={"id": 1, "name": "John Doe", "email": "john@example.com"},
         )
         tm.that(
             rows[1].root,
-            eq={"id": "2", "name": "Jane Smith", "email": "jane@example.com"},
+            eq={"id": 2, "name": "Jane Smith", "email": "jane@example.com"},
         )
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("clean_database")
+    @FlextInfraTestRunner.nodes.mark.usefixtures("clean_database")
     def test_merge_mode_updates(
         oracle_config: FlextTargetOracleSettings,
         oracle_engine: FlextDbOracleApi,
@@ -184,7 +199,7 @@ class TestsFlextTargetOracleOracle:
         tm.ok(disconnect_result)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("clean_database")
+    @FlextInfraTestRunner.nodes.mark.usefixtures("clean_database")
     def test_bulk_insert_performance(
         oracle_config: FlextTargetOracleSettings,
         oracle_engine: FlextDbOracleApi,
@@ -225,7 +240,7 @@ class TestsFlextTargetOracleOracle:
         tm.ok(result)
         count = _query_scalar(
             oracle_engine,
-            "SELECT COUNT(*) AS c.Aggregation.COUNT FROM test_bulk",
+            'SELECT COUNT(*) AS "count" FROM test_bulk',
             c.Aggregation.COUNT,
         )
         tm.that(int(count), eq=5000)
@@ -250,7 +265,7 @@ class TestsFlextTargetOracleOracle:
         tm.that(len(items_data), eq=2)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("clean_database")
+    @FlextInfraTestRunner.nodes.mark.usefixtures("clean_database")
     def test_json_storage_mode(
         oracle_config: FlextTargetOracleSettings,
         oracle_engine: FlextDbOracleApi,
@@ -296,7 +311,7 @@ class TestsFlextTargetOracleOracle:
         tm.ok(loader.disconnect())
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("clean_database")
+    @FlextInfraTestRunner.nodes.mark.usefixtures("clean_database")
     def test_column_ordering(
         oracle_config: FlextTargetOracleSettings,
         oracle_engine: FlextDbOracleApi,
@@ -358,7 +373,7 @@ class TestsFlextTargetOracleOracle:
         tm.ok(loader.disconnect())
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("clean_database")
+    @FlextInfraTestRunner.nodes.mark.usefixtures("clean_database")
     def test_truncate_before_load(
         oracle_config: FlextTargetOracleSettings,
         oracle_engine: FlextDbOracleApi,
@@ -379,21 +394,21 @@ class TestsFlextTargetOracleOracle:
         tm.ok(insert_initial)
         count = _query_scalar(
             oracle_engine,
-            "SELECT COUNT(*) AS c.Aggregation.COUNT FROM test_truncate",
+            'SELECT COUNT(*) AS "count" FROM test_truncate',
             c.Aggregation.COUNT,
         )
         tm.that(int(count), eq=1)
         loader.ensure_table_exists(stream_name, schema_dict, key_props)
         count = _query_scalar(
             oracle_engine,
-            "SELECT COUNT(*) AS c.Aggregation.COUNT FROM test_truncate",
+            'SELECT COUNT(*) AS "count" FROM test_truncate',
             c.Aggregation.COUNT,
         )
         tm.that(int(count), eq=0)
         tm.ok(loader.disconnect())
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("clean_database")
+    @FlextInfraTestRunner.nodes.mark.usefixtures("clean_database")
     def test_custom_indexes(
         oracle_config: FlextTargetOracleSettings,
         oracle_engine: FlextDbOracleApi,
@@ -440,108 +455,64 @@ class TestsFlextTargetOracleOracle:
         tm.that(len(composite_indexes), gt=0)
         tm.ok(loader.disconnect())
 
-    """End-to-end tests using the full FlextTargetOracle."""
-
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("clean_database")
-    def test_full_singer_workflow(
+    @FlextInfraTestRunner.nodes.mark.usefixtures("clean_database")
+    def test_command_runs_the_full_workflow(
         oracle_config: FlextTargetOracleSettings,
         oracle_engine: FlextDbOracleApi,
         singer_messages: Sequence[t.JsonValue],
+        tmp_path: Path,
     ) -> None:
-        """Test complete Singer workflow: schema -> records -> state."""
-        target = FlextTargetOracle(settings=oracle_config)
-        init_result = target.initialize()
-        tm.ok(init_result)
-        for message in singer_messages:
-            result = target.run(
-                u.json_value_adapter().dump_json(message).decode("utf-8"),
+        """Records sent again, in one run and in the next, store one row each."""
+        for _ in range(2):
+            output = _run_command(
+                oracle_config, tmp_path, *singer_messages[:3], *singer_messages
             )
-            tm.ok(result)
-        table_count = _query_scalar(
-            oracle_engine,
-            "SELECT COUNT(*) AS \"count\" FROM user_tables WHERE table_name = 'USERS'",
-            c.Aggregation.COUNT,
+            tm.that(output.exit_code, eq=0)
+            tm.that(output.stdout, eq='{"bookmarks":{"users":{"version":1}}}\n')
+        count = _query_scalar(
+            oracle_engine, 'SELECT COUNT(*) AS "count" FROM users', "count"
         )
-        tm.that(int(table_count), eq=1)
-        data_count = _query_scalar(
-            oracle_engine,
-            "SELECT COUNT(*) AS c.Aggregation.COUNT FROM users",
-            c.Aggregation.COUNT,
-        )
-        tm.that(int(data_count), gt=0)
+        tm.that(int(count), eq=2)
 
     @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("clean_database")
-    def test_column_mapping_and_filtering(
+    @FlextInfraTestRunner.nodes.mark.usefixtures("clean_database")
+    def test_command_maps_and_filters_columns(
         oracle_config: FlextTargetOracleSettings,
         oracle_engine: FlextDbOracleApi,
+        tmp_path: Path,
     ) -> None:
-        """Test column mapping and filtering features."""
-        oracle_config = oracle_config.clone(
-            TargetOracle={
-                "column_mappings": u
-                .json_value_adapter()
-                .dump_json({"users": {"name": "full_name", "email": "email_address"}})
-                .decode("utf-8"),
-                "ignored_columns": ["password", "internal_id"],
-            },
-        )
-        target = FlextTargetOracle(settings=oracle_config)
-        target.initialize()
-        schema_msg = {
-            "type": "SCHEMA",
-            c.ProcessingMode.STREAM: "users",
-            "schema": {
-                "type": "object",
-                "properties": {
-                    "id": {"type": "integer"},
-                    "name": {"type": "string"},
-                    "email": {"type": "string"},
-                    "password": {"type": "string"},
-                    "internal_id": {"type": "string"},
+        """Renamed columns carry the values and ignored columns do not exist."""
+        fields = ("id", "name", "email", "secret", "internal_id")
+        output = _run_command(
+            oracle_config.clone(
+                TargetOracle={
+                    "column_mappings": u.Cli.json_dumps({
+                        "users": {"name": "full_name", "email": "email_address"}
+                    }).unwrap(),
+                    "ignored_columns": ["secret", "internal_id"],
                 },
+            ),
+            tmp_path,
+            {
+                "type": "SCHEMA",
+                "stream": "users",
+                "schema": {
+                    "type": "object",
+                    "properties": {name: {"type": "string"} for name in fields},
+                },
+                "key_properties": ["id"],
             },
-            "key_properties": ["id"],
-        }
-        schema_msg_value: t.JsonValue = u.json_value_adapter().validate_python(
-            schema_msg,
-        )
-        target.run(
-            u.json_value_adapter().dump_json(schema_msg_value).decode("utf-8"),
-        )
-        record_msg = {
-            "type": "RECORD",
-            c.ProcessingMode.STREAM: "users",
-            "record": {
-                "id": 1,
-                "name": "John Doe",
-                "email": "john@example.com",
-                "password": "p" + c.ParserBooleanToken.ZERO * 9,
-                "internal_id": "INT-001",
+            {
+                "type": "RECORD",
+                "stream": "users",
+                "record": {name: f"value of {name}" for name in fields},
             },
-        }
-        record_msg_value: t.JsonValue = u.json_value_adapter().validate_python(
-            record_msg,
         )
-        target.run(
-            u.json_value_adapter().dump_json(record_msg_value).decode("utf-8"),
-        )
-        column_rows = _query_rows(
-            oracle_engine,
-            'SELECT column_name AS "column_name" FROM user_tab_columns '
-            "WHERE table_name = 'USERS'",
-        )
-        columns = [str(row.root["column_name"]) for row in column_rows]
-        tm.that(columns, has="FULL_NAME")
-        tm.that(columns, has="EMAIL_ADDRESS")
-        tm.that(columns, lacks="PASSWORD")
-        tm.that(columns, lacks="INTERNAL_ID")
-        rows = _query_rows(
-            oracle_engine,
-            'SELECT full_name AS "full_name", email_address AS "email_address" '
-            "FROM users WHERE id = 1",
-        )
-        tm.that(bool(rows), eq=True)
-        tm.that(rows[0].root["full_name"], eq="John Doe")
-        tm.that(rows[0].root["email_address"], eq="john@example.com")
+        tm.that(output.exit_code, eq=0)
+        (row,) = _query_rows(oracle_engine, "SELECT * FROM users")
+        values = {name.upper(): value for name, value in row.root.items()}
+        tm.that(values["FULL_NAME"], eq="value of name")
+        tm.that(values["EMAIL_ADDRESS"], eq="value of email")
+        tm.that(values, lacks="SECRET")
+        tm.that(values, lacks="INTERNAL_ID")

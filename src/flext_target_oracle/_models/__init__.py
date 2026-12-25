@@ -13,7 +13,6 @@ from flext_core.lazy import install_lazy_exports
 
 if TYPE_CHECKING:
     from flext_target_oracle._models.base import FlextTargetOracleModelsBase
-    from flext_target_oracle._models.commands import FlextTargetOracleModelsCommands
     from flext_target_oracle._models.error_metadata import (
         FlextTargetOracleModelsErrorMetadata,
     )
@@ -27,7 +26,6 @@ if TYPE_CHECKING:
 
 _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextTargetOracleModelsBase": ".base",
-    "FlextTargetOracleModelsCommands": ".commands",
     "FlextTargetOracleModelsErrorMetadata": ".error_metadata",
     "FlextTargetOracleModelsHealthStatus": ".health_status",
     "FlextTargetOracleModelsResults": ".results",
@@ -36,7 +34,6 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
 }
 __all__ = (
     "FlextTargetOracleModelsBase",
-    "FlextTargetOracleModelsCommands",
     "FlextTargetOracleModelsErrorMetadata",
     "FlextTargetOracleModelsHealthStatus",
     "FlextTargetOracleModelsResults",

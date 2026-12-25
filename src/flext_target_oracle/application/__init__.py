@@ -12,14 +12,14 @@ from typing import TYPE_CHECKING
 from flext_core.lazy import install_lazy_exports
 
 if TYPE_CHECKING:
-    from flext_target_oracle.application.client import FlextTargetOracle
     from flext_target_oracle.application.loader import FlextTargetOracleLoader
+    from flext_target_oracle.application.sink import FlextTargetOracleSink
 
 
 _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
-    "FlextTargetOracle": ".client",
     "FlextTargetOracleLoader": ".loader",
+    "FlextTargetOracleSink": ".sink",
 }
-__all__ = ("FlextTargetOracle", "FlextTargetOracleLoader")
+__all__ = ("FlextTargetOracleLoader", "FlextTargetOracleSink")
 
 install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

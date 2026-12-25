@@ -6,7 +6,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from typing import Annotated, Literal, Self
 
 # NOTE (multi-agent): mro-rn88 — source `u` from flext_meltano (external, cycle-safe),
@@ -18,58 +18,6 @@ from flext_target_oracle import t
 
 class FlextTargetOracleModelsResults:
     """Result models MRO mixin for TargetOracle namespace."""
-
-    class ExecuteResult(m.ArbitraryTypesModel):
-        """Target execute readiness payload."""
-
-        name: Annotated[
-            str,
-            m.Field(..., description="Target package name", validate_default=True),
-        ]
-        status: Annotated[
-            Literal["ready"],
-            m.Field(..., description="Target readiness status", validate_default=True),
-        ] = "ready"
-        oracle_host: Annotated[
-            str,
-            m.Field(..., description="Configured Oracle host", validate_default=True),
-        ]
-        oracle_service: Annotated[
-            str,
-            m.Field(
-                ...,
-                description="Configured Oracle service name",
-                validate_default=True,
-            ),
-        ]
-
-    class ProcessingSummary(m.ArbitraryTypesModel):
-        """Singer batch processing summary payload."""
-
-        messages_processed: Annotated[
-            t.NonNegativeInt,
-            m.Field(
-                ...,
-                description="Total Singer messages processed",
-                validate_default=True,
-            ),
-        ]
-        streams: Annotated[
-            Sequence[str],
-            m.Field(
-                ...,
-                description="Singer stream names seen during processing",
-                validate_default=True,
-            ),
-        ] = m.Field(default_factory=tuple, validate_default=True)
-        state: Annotated[
-            m.Meltano.SingerStateMessage,
-            m.Field(
-                ...,
-                description="Accumulated Singer STATE payload",
-                validate_default=True,
-            ),
-        ]
 
     class LoaderOperation(m.ArbitraryTypesModel):
         """Detailed load operation summary for all streams."""
@@ -135,30 +83,6 @@ class FlextTargetOracleModelsResults:
             m.Field(
                 ...,
                 description="Remaining buffered records by stream",
-                validate_default=True,
-            ),
-        ]
-
-    class ImplementationMetrics(m.ArbitraryTypesModel):
-        """Oracle target implementation metrics."""
-
-        streams_configured: Annotated[
-            t.NonNegativeInt,
-            m.Field(
-                ...,
-                description="Number of configured streams",
-                validate_default=True,
-            ),
-        ]
-        batch_size: Annotated[
-            t.BatchSize,
-            m.Field(..., description="Configured batch size", validate_default=True),
-        ]
-        use_bulk_operations: Annotated[
-            bool,
-            m.Field(
-                ...,
-                description="Whether bulk operations are enabled",
                 validate_default=True,
             ),
         ]

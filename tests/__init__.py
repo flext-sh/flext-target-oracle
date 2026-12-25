@@ -16,7 +16,6 @@ if TYPE_CHECKING:
     from flext_tests import api, d, h, r, td, tf, tk, tm, x
 
     from flext_target_oracle import (
-        FlextTargetOracleCli,
         FlextTargetOracleConfig,
         FlextTargetOracleConstants,
         FlextTargetOracleModels,
@@ -32,8 +31,8 @@ if TYPE_CHECKING:
         target_oracle,
     )
     from flext_target_oracle.application import (
-        FlextTargetOracle,
         FlextTargetOracleLoader,
+        FlextTargetOracleSink,
     )
     from tests.base import TestsFlextTargetOracleServiceBase, s
     from tests.conftest import (
@@ -59,8 +58,6 @@ if TYPE_CHECKING:
 
 
 _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
-    "FlextTargetOracle": "flext_target_oracle.application",
-    "FlextTargetOracleCli": "flext_target_oracle",
     "FlextTargetOracleConfig": "flext_target_oracle",
     "FlextTargetOracleConstants": "flext_target_oracle",
     "FlextTargetOracleLoader": "flext_target_oracle.application",
@@ -68,6 +65,7 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextTargetOracleProtocols": "flext_target_oracle",
     "FlextTargetOracleService": "flext_target_oracle",
     "FlextTargetOracleSettings": "flext_target_oracle",
+    "FlextTargetOracleSink": "flext_target_oracle.application",
     "FlextTargetOracleTypes": "flext_target_oracle",
     "FlextTargetOracleUtilities": "flext_target_oracle",
     "FlextTargetOracleVersion": "flext_target_oracle",
@@ -112,8 +110,6 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "x": "flext_tests",
 }
 __all__ = (
-    "FlextTargetOracle",
-    "FlextTargetOracleCli",
     "FlextTargetOracleConfig",
     "FlextTargetOracleConstants",
     "FlextTargetOracleLoader",
@@ -121,6 +117,7 @@ __all__ = (
     "FlextTargetOracleProtocols",
     "FlextTargetOracleService",
     "FlextTargetOracleSettings",
+    "FlextTargetOracleSink",
     "FlextTargetOracleTypes",
     "FlextTargetOracleUtilities",
     "FlextTargetOracleVersion",

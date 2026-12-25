@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from flext_tests import FlextTestsSettings
 
-from flext_target_oracle import FlextTargetOracleSettings
+from tests import FlextTargetOracleSettings
 
 
 class TestsFlextTargetOracleSettings(FlextTargetOracleSettings, FlextTestsSettings):

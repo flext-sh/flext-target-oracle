@@ -162,10 +162,10 @@ select the commit-stage checks in [.pre-commit-config.yaml](.pre-commit-config.y
 
 ### Key Components
 
-- [FlextTargetOracleService](src/flext_target_oracle/api.py) handles the
-  target's about, load and validation commands.
-- [FlextTargetOracle](src/flext_target_oracle/application/client.py) processes
-  Singer messages and finalizes streams.
+- [FlextTargetOracleService](src/flext_target_oracle/api.py) declares the target
+  name and its sink; the base of `flext-meltano` owns the Singer protocol.
+- [FlextTargetOracleSink](src/flext_target_oracle/application/sink.py) prepares the
+  table of a stream and loads its records.
 - [FlextTargetOracleLoader](src/flext_target_oracle/application/loader.py)
   buffers records and uses `FlextDbOracleApi` for database operations.
 - [FlextTargetOracleSettings](src/flext_target_oracle/_settings.py) validates

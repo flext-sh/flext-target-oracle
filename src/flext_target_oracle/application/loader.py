@@ -1131,7 +1131,7 @@ class FlextTargetOracleLoader(FlextMeltanoServiceBase):
         )
         if params_result.failure:
             return r[bool].from_failure(params_result)
-        merge_result = self._delete_merge_rows(
+        merge_result = self._replace_stored_keys(
             connected_api,
             stream_name,
             table_name,
@@ -1139,9 +1139,9 @@ class FlextTargetOracleLoader(FlextMeltanoServiceBase):
             params_result.value,
         )
         if merge_result.failure:
-            return merge_result
+            return r[bool].from_failure(merge_result)
         insert_sql = self._with_oracle_timestamp_binds(insert_sql_result.value)
-        result = connected_api.execute_many(insert_sql, params_result.value)
+        result = connected_api.execute_many(insert_sql, merge_result.value)
         if result.failure:
             return r[bool].fail_op("Batch insert", result.error)
         self.record_buffers[stream_name] = list[t.JsonMapping]()
@@ -1178,15 +1178,15 @@ class FlextTargetOracleLoader(FlextMeltanoServiceBase):
             params_list.append(params_result.value)
         return r[list[t.JsonMapping]].ok(params_list)
 
-    def _delete_merge_rows(
+    def _replace_stored_keys(
         self,
         connected_api: FlextDbOracleApi,
         stream_name: str,
         table_name: str,
         schema_name: str,
-        params_list: Sequence[t.JsonMapping],
-    ) -> p.Result[bool]:
-        """Delete existing merge rows before inserting updated records.
+        params_list: list[t.JsonMapping],
+    ) -> p.Result[list[t.JsonMapping]]:
+        """Delete the stored rows a batch replaces and keep the last row of each key.
 
         Args:
             connected_api: Connected Oracle API executing the deletes.
@@ -1197,8 +1197,8 @@ class FlextTargetOracleLoader(FlextMeltanoServiceBase):
                 values for each row.
 
         Returns:
-            The outcome of the merge deletes, or success when merge
-            loading is disabled or the stream has no key columns.
+            The rows to insert: every row when merge loading is disabled or the
+            stream has no key columns.
 
         """
         merge_enabled = (
@@ -1209,27 +1209,28 @@ class FlextTargetOracleLoader(FlextMeltanoServiceBase):
         )
         key_columns = self._stream_key_columns.get(stream_name)
         if not merge_enabled or not key_columns:
-            return r[bool].ok(value=True)
+            return r[list[t.JsonMapping]].ok(params_list)
         delete_sql_result = connected_api.oracle_services.build_delete_statement(
             table_name,
             key_columns,
             schema=schema_name,
         )
         if delete_sql_result.failure:
-            return r[bool].fail(
+            return r[list[t.JsonMapping]].fail(
                 f"Failed to build merge delete SQL: {delete_sql_result.error}",
             )
-        for params in params_list:
-            delete_params = u.json_mapping_adapter().validate_python({
-                key: params[key] for key in key_columns
-            })
-            delete_result = connected_api.execute_sql(
-                delete_sql_result.value,
-                delete_params,
-            )
-            if delete_result.failure:
-                return r[bool].fail_op("Merge delete", delete_result.error)
-        return r[bool].ok(value=True)
+        rows = {
+            tuple(str(params[key]) for key in key_columns): params
+            for params in params_list
+        }
+        kept = list(rows.values())
+        delete_result = connected_api.execute_many(
+            delete_sql_result.value,
+            [{key: params[key] for key in key_columns} for params in kept],
+        )
+        if delete_result.failure:
+            return r[list[t.JsonMapping]].fail_op("Merge delete", delete_result.error)
+        return r[list[t.JsonMapping]].ok(kept)
 
 
 __all__: list[str] = ["FlextTargetOracleLoader"]

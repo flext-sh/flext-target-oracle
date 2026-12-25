@@ -1,4 +1,4 @@
-"""End-to-end Singer flow checks for canonical target behavior.
+"""target-oracle runs the contract of every FLEXT Singer target on a real Oracle.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
 tests/e2e/test_singer
@@ -7,71 +7,61 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+import os
+from typing import TYPE_CHECKING, override
 
-import flext_infra
+from flext_db_oracle import FlextDbOracleApi, FlextDbOracleSettings
+from flext_infra import FlextInfraTestRunner
+from flext_tests import FlextTestsSingerTargetContract
 
-from flext_target_oracle.application import FlextTargetOracle
-from tests import c, m, tm, u
+from tests import c, main, tm, u
 
 if TYPE_CHECKING:
-    from flext_target_oracle import FlextTargetOracleSettings
+    from pathlib import Path
+
+    from tests import t
 
 
-@flext_infra.FlextInfraTestRunner.nodes.mark.e2e
-@flext_infra.FlextInfraTestRunner.nodes.mark.integration
-class TestsFlextTargetOracleSinger:
-    """Validate SCHEMA -> RECORD -> STATE happy path against real Oracle."""
+@FlextInfraTestRunner.nodes.mark.docker
+@FlextInfraTestRunner.nodes.mark.usefixtures("clean_database")
+class TestsFlextTargetOracleSinger(FlextTestsSingerTargetContract):
+    """The record is a row of the real table when the command returns its position."""
 
     @staticmethod
-    def _target(oracle_config: FlextTargetOracleSettings) -> FlextTargetOracle:
-        return FlextTargetOracle(settings=oracle_config)
+    @override
+    def main(args: t.StrSequence) -> int:
+        return main(args)
 
-    def test_complete_singer_flow(
-        self,
-        oracle_config: FlextTargetOracleSettings,
-    ) -> None:
-        """Test complete singer flow."""
-        target = self._target(oracle_config)
-        schema = {
-            "type": "SCHEMA",
-            c.ProcessingMode.STREAM: "orders",
-            "schema": {
-                "type": "object",
-                "properties": u.Cli.json_dumps({
-                    "id": {"type": "integer"},
-                    "amount": {"type": "number"},
-                }).unwrap(),
+    @staticmethod
+    @override
+    def arguments(directory: Path) -> t.StrSequence:
+        config = directory / "config.json"
+        config.write_text(
+            u.Cli.json_dumps({
+                "oracle_host": os.environ["TEST_ORACLE_HOST"],
+                "oracle_port": int(os.environ["TEST_ORACLE_PORT"]),
+                "oracle_service_name": os.environ["TEST_ORACLE_SERVICE"],
+                "oracle_user": os.environ["TEST_ORACLE_USER"],
+                "oracle_password": os.environ["TEST_ORACLE_PASSWORD"],
+                "default_target_schema": c.Tests.TEST_SCHEMA,
+            }).unwrap(),
+            "utf-8",
+        )
+        return ["--config", str(config)]
+
+    @staticmethod
+    @override
+    def stored(directory: Path) -> int:
+        _ = directory
+        settings = FlextDbOracleSettings.model_validate({
+            "DbOracle": {
+                "host": os.environ["TEST_ORACLE_HOST"],
+                "port": int(os.environ["TEST_ORACLE_PORT"]),
+                c.ContextKey.SERVICE_NAME: os.environ["TEST_ORACLE_SERVICE"],
+                "username": os.environ["TEST_ORACLE_USER"],
+                "password": os.environ["TEST_ORACLE_PASSWORD"],
             },
-            "key_properties": ["id"],
-        }
-        record = {
-            "type": "RECORD",
-            c.ProcessingMode.STREAM: "orders",
-            "record": {"id": 1, "amount": 10.5},
-        }
-        state = {"type": "STATE", "value": {"bookmarks": {"orders": {"version": 1}}}}
-        tm.ok(target.run())
-        tm.ok(
-            target.process_singer_message(
-                m.Meltano.SingerSchemaMessage.model_validate(schema),
-            ),
-        )
-        tm.ok(
-            target.process_singer_message(
-                m.Meltano.SingerRecordMessage.model_validate(record),
-            ),
-        )
-        tm.ok(
-            target.process_singer_message(
-                m.Meltano.SingerStateMessage.model_validate(state),
-            ),
-        )
-        finalize_result = target.finalize()
-        tm.ok(finalize_result)
-        tm.that(target.schemas, has="orders")
-        state_value = target.state_message.value
-        tm.that(state_value, is_=dict)
-        bookmarks_obj = tm.instance(state_value.get("bookmarks"), dict)
-        orders_obj = tm.instance(bookmarks_obj.get("orders"), dict)
-        tm.that(orders_obj.get("version"), eq=1)
+        })
+        with FlextDbOracleApi(settings=settings) as api:
+            rows = tm.ok(api.oracle_services.execute_query("SELECT id FROM contract"))
+        return len(rows)

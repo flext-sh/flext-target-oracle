@@ -1,5 +1,7 @@
 # flext-target-oracle API Reference
 
+<!-- @flext-generated: full -->
+
 <!-- TOC START -->
 
 - [Source of Truth](#source-of-truth)
@@ -7,8 +9,6 @@
 - [Surface Summary](#surface-summary)
 
 <!-- TOC END -->
-
-<!-- AUTO-GENERATED — DO NOT EDIT MANUALLY -->
 
 This section is generated from public exports and real docstrings.
 
@@ -28,8 +28,8 @@ This section is generated from public exports and real docstrings.
 ## Surface Summary
 
 - Primary facades: `FlextTargetOracleVersion`, `FlextTargetOracleConfig`,
-  `FlextTargetOracleSettings`, `FlextTargetOracleService`, `FlextTargetOracleCli`,
-  `FlextTargetOracleConstants` (+4 more)
+  `FlextTargetOracleSettings`, `FlextTargetOracleService`, `FlextTargetOracleConstants`,
+  `FlextTargetOracleModels` (+3 more)
 - Generated module pages: `7`
 
 Back to [project docs](../index.md).
