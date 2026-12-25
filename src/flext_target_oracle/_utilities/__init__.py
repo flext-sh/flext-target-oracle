@@ -13,9 +13,6 @@ from flext_core.lazy import install_lazy_exports
 
 if TYPE_CHECKING:
     from flext_target_oracle._utilities.base import FlextTargetOracleUtilitiesBase
-    from flext_target_oracle._utilities.bootstrap import (
-        FlextTargetOracleUtilitiesBootstrap,
-    )
     from flext_target_oracle._utilities.errors import FlextTargetOracleUtilitiesErrors
     from flext_target_oracle._utilities.observability import (
         FlextTargetOracleUtilitiesObservability,
@@ -24,13 +21,11 @@ if TYPE_CHECKING:
 
 _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "FlextTargetOracleUtilitiesBase": ".base",
-    "FlextTargetOracleUtilitiesBootstrap": ".bootstrap",
     "FlextTargetOracleUtilitiesErrors": ".errors",
     "FlextTargetOracleUtilitiesObservability": ".observability",
 }
 __all__ = (
     "FlextTargetOracleUtilitiesBase",
-    "FlextTargetOracleUtilitiesBootstrap",
     "FlextTargetOracleUtilitiesErrors",
     "FlextTargetOracleUtilitiesObservability",
 )

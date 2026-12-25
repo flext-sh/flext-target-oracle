@@ -33,14 +33,6 @@ class FlextTargetOracleConstantsBase:
     STORAGE_MODE_JSON: ClassVar[str] = "json"
     STORAGE_MODE_HYBRID: ClassVar[str] = "hybrid"
 
-    # CommandTypes
-    COMMAND_TYPE_VALIDATE: ClassVar[str] = "oracle_target_validate"
-    COMMAND_TYPE_LOAD: ClassVar[str] = "oracle_target_load"
-    COMMAND_TYPE_ABOUT: ClassVar[str] = "oracle_target_about"
-
-    # OutputFormats
-    OUTPUT_FORMAT_TEXT: ClassVar[str] = "text"
-
     DEFAULT_PORT: ClassVar[int] = 1521
     MAX_PORT: ClassVar[int] = 65535
 

@@ -1,4 +1,4 @@
-"""Behavior of ``target-oracle load`` through its console entry point.
+"""Behavior of ``target-oracle`` through its console entry point, without a server.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
 tests/unit/test_load_command
@@ -7,91 +7,75 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import io
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, override
 
-import flext_infra
-import pytest
+from flext_infra import FlextInfraTestRunner
+from flext_tests import FlextTestsSingerTargetContract
 
-from flext_target_oracle import FlextTargetOracleService
-from flext_target_oracle.cli import FlextTargetOracleCli
-from tests import c, m, tm
+from tests import main, tm, u
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from flext_db_oracle import FlextDbOracleApi
+    from tests import t
 
-    from flext_target_oracle import FlextTargetOracleSettings
-
-_STREAM = "load_command"
-_RECORD = f'{{"type":"RECORD","stream":"{_STREAM}","record":{{"id":1}}}}'
 _SCHEMA = (
-    f'{{"type":"SCHEMA","stream":"{_STREAM}","schema":{{"type":"object",'
+    '{"type":"SCHEMA","stream":"s","schema":{"type":"object",'
     '"properties":{"id":{"type":"integer"}}},"key_properties":["id"]}'
 )
-_STATE = '{"type":"STATE","value":{"bookmarks":{"load_command":1}}}'
 
 
-def _feed(monkeypatch: pytest.MonkeyPatch, *lines: str) -> None:
-    """Put Singer lines on the standard input the target reads."""
-    monkeypatch.setattr("sys.stdin", io.StringIO("\n".join(lines)))
+def _config(directory: Path, config: t.JsonDict) -> t.StrSequence:
+    """Write the configuration file of a run.
+
+    Returns:
+        The command-line arguments that select it.
+
+    """
+    path = directory / "config.json"
+    path.write_text(u.Cli.json_dumps(config).unwrap(), "utf-8")
+    return ["--config", str(path)]
 
 
-class TestsFlextTargetOracleLoadCommand:
-    """The command stores what it receives or exits with a failure."""
+class TestsFlextTargetOracleLoadCommand(FlextTestsSingerTargetContract):
+    """Without a server the command fails and returns no position."""
 
     @staticmethod
-    def test_a_record_that_cannot_be_stored_fails_the_command(
-        monkeypatch: pytest.MonkeyPatch,
-        capsys: pytest.CaptureFixture[str],
+    @override
+    def main(args: t.StrSequence) -> int:
+        return main(args)
+
+    @staticmethod
+    @override
+    def arguments(directory: Path) -> t.StrSequence:
+        return _config(directory, {"oracle_host": "127.0.0.1", "oracle_port": 1})
+
+    @staticmethod
+    @override
+    def stored(directory: Path) -> int:
+        _ = directory
+        return 0
+
+    @staticmethod
+    def test_empty_input_loads_nothing(tmp_path: Path) -> None:
+        """A run without messages needs no server and returns no position."""
+        output = u.Tests.cli_in_process(main, _config(tmp_path, {}), stdin="")
+        tm.that(output.exit_code, eq=0)
+        tm.that(output.stdout, eq="")
+
+    @staticmethod
+    @FlextInfraTestRunner.nodes.mark.parametrize(
+        ("config", "field"),
+        [
+            ({"oracle_password": 987654}, "oracle_password"),
+            ({"TargetOracle": {"oracle_password": "987654"}}, "TargetOracle"),
+        ],
+    )
+    def test_an_invalid_configuration_names_the_field_and_hides_its_value(
+        tmp_path: Path, config: t.JsonDict, field: str
     ) -> None:
-        """A RECORD without its SCHEMA is not stored: exit 1 and no position."""
-        _feed(monkeypatch, _RECORD, _STATE)
-        command = FlextTargetOracleCli()
-
-        with pytest.raises(SystemExit) as failure:
-            command.finalize_cli_result(command.run_cli(["load"]))
-
-        tm.that(failure.value.code, eq=1)
-        tm.that(capsys.readouterr().out, eq="")
-
-    @staticmethod
-    def test_invalid_input_fails(monkeypatch: pytest.MonkeyPatch) -> None:
-        """Input that is not JSON is not ignored."""
-        _feed(monkeypatch, "{ invalid }")
-        tm.fail(FlextTargetOracleCli().run_cli(["load"]))
-
-    @staticmethod
-    def test_empty_input_loads_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
-        """An empty run succeeds and says that it stored no record."""
-        _feed(monkeypatch)
-        result = FlextTargetOracleCli().run_cli(["load"])
-        tm.ok(result)
-        tm.that(result.value, eq="loaded 0 records")
-
-    @staticmethod
-    @flext_infra.FlextInfraTestRunner.nodes.mark.integration
-    @flext_infra.FlextInfraTestRunner.nodes.mark.docker
-    def test_records_reach_the_table(
-        monkeypatch: pytest.MonkeyPatch,
-        tmp_path: Path,
-        oracle_config: FlextTargetOracleSettings,
-        oracle_engine: FlextDbOracleApi,
-    ) -> None:
-        """A repeated SCHEMA keeps the row, and the row is in the real database."""
-        config_file = tmp_path / "config.json"
-        config_file.write_text(oracle_config.model_dump_json(), encoding="utf-8")
-        _feed(monkeypatch, _SCHEMA, _RECORD, _STATE, _SCHEMA)
-
-        result = FlextTargetOracleService().run_load(
-            m.TargetOracle.OracleTargetLoadCommand(config_file=str(config_file)),
-        )
-
-        tm.ok(result)
-        tm.that(result.value, eq="loaded 1 records")
-        count_result = oracle_engine.oracle_services.execute_query(
-            'SELECT COUNT(*) AS "count" FROM LOAD_COMMAND',
-        )
-        tm.ok(count_result)
-        tm.that(int(str(count_result.value[0].root[c.Aggregation.COUNT])), eq=1)
+        """The failure is useful, and no part of the password reaches the output."""
+        output = u.Tests.cli_in_process(main, _config(tmp_path, config), stdin=_SCHEMA)
+        tm.that(output.exit_code, eq=1)
+        tm.that(output.stderr, has=field)
+        tm.that(output.stderr + output.stdout, lacks="987654")

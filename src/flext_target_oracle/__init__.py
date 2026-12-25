@@ -29,7 +29,7 @@ if TYPE_CHECKING:
     from flext_target_oracle._config import FlextTargetOracleConfig, config
     from flext_target_oracle._settings import FlextTargetOracleSettings, settings
     from flext_target_oracle.api import FlextTargetOracleService, target_oracle
-    from flext_target_oracle.cli import FlextTargetOracleCli, main
+    from flext_target_oracle.cli import main
     from flext_target_oracle.constants import FlextTargetOracleConstants, c
     from flext_target_oracle.models import FlextTargetOracleModels, m
     from flext_target_oracle.protocols import FlextTargetOracleProtocols, p
@@ -38,7 +38,6 @@ if TYPE_CHECKING:
 
 
 _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
-    "FlextTargetOracleCli": ".cli",
     "FlextTargetOracleConfig": "._config",
     "FlextTargetOracleConstants": ".constants",
     "FlextTargetOracleModels": ".models",
@@ -73,7 +72,6 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "x": "flext_meltano",
 }
 __all__ = (
-    "FlextTargetOracleCli",
     "FlextTargetOracleConfig",
     "FlextTargetOracleConstants",
     "FlextTargetOracleModels",

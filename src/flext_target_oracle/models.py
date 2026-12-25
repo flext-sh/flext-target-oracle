@@ -13,7 +13,6 @@ from flext_meltano import FlextMeltanoModels
 
 from flext_target_oracle._models import (
     FlextTargetOracleModelsBase,
-    FlextTargetOracleModelsCommands,
     FlextTargetOracleModelsErrorMetadata,
     FlextTargetOracleModelsHealthStatus,
     FlextTargetOracleModelsResults,
@@ -27,7 +26,6 @@ class FlextTargetOracleModels(FlextMeltanoModels, FlextDbOracleModels):
 
     class TargetOracle(
         FlextTargetOracleModelsBase,
-        FlextTargetOracleModelsCommands,
         FlextTargetOracleModelsErrorMetadata,
         FlextTargetOracleModelsHealthStatus,
         FlextTargetOracleModelsResults,

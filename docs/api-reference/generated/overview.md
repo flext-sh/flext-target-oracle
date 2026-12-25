@@ -1,12 +1,12 @@
 # flext-target-oracle API Overview
 
+<!-- @flext-generated: full -->
+
 <!-- TOC START -->
 
 - [Next Pages](#next-pages)
 
 <!-- TOC END -->
-
-<!-- AUTO-GENERATED — DO NOT EDIT MANUALLY -->
 
 - Package: `flext_target_oracle`
 - Version: `0.12.0`
@@ -21,13 +21,13 @@
 - Keywords: `data-loading`, `database`, `enterprise`, `etl`, `flext`, `library`,
   `oracle`, `typed`
 - Main facades: `FlextTargetOracleVersion`, `FlextTargetOracleConfig`,
-  `FlextTargetOracleSettings`, `FlextTargetOracleService`, `FlextTargetOracleCli`,
-  `FlextTargetOracleConstants`, `FlextTargetOracleModels`, `FlextTargetOracleProtocols`
-  (+2 more)
+  `FlextTargetOracleSettings`, `FlextTargetOracleService`, `FlextTargetOracleConstants`,
+  `FlextTargetOracleModels`, `FlextTargetOracleProtocols`, `FlextTargetOracleTypes` (+1
+  more)
 - Alias exports: `c`, `m`, `p`, `t`, `u`, `e`, `d`, `h`, `r`, `s`, `x`
 - Public symbol exports: `FlextTargetOracleVersion`, `FlextTargetOracleConfig`,
   `config`, `FlextTargetOracleSettings`, `settings`, `FlextTargetOracleService`,
-  `target_oracle`, `FlextTargetOracleCli`, `main`, `FlextTargetOracleConstants` (+4
+  `target_oracle`, `main`, `FlextTargetOracleConstants`, `FlextTargetOracleModels` (+3
   more)
 - Exported module shortcuts: *none*
 - Generated module pages: `7`

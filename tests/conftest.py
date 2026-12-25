@@ -19,8 +19,17 @@ import pytest
 from flext_db_oracle import FlextDbOracleApi, FlextDbOracleSettings
 from flext_tests import FlextTestsDocker
 
-from flext_target_oracle.application import FlextTargetOracleLoader
-from tests import FlextTargetOracleSettings, c, m, p, r, t, tk, tm
+from tests import (
+    FlextTargetOracleLoader,
+    FlextTargetOracleSettings,
+    c,
+    m,
+    p,
+    r,
+    t,
+    tk,
+    tm,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Generator

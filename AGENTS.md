@@ -10,33 +10,34 @@ Law: `~/.agents/rules/law.md`. Workspace contract: the branch-matched
 ## Overview
 
 Singer **target** (loader) for Oracle Database. Thin driver over `flext-meltano`
-(ADR-006), delegating loading to `flext-db-oracle`. This is the connector's **CQRS
-variant**.
+(ADR-006), delegating loading to `flext-db-oracle`.
 
 ## Structure
 
 ```text
 src/flext_target_oracle/
-├── api.py            # FlextTargetOracleService(FlextMeltanoTargetServiceBase) — create_sink() raises (loader pattern, not Singer sink)
-├── cli.py
-├── _models/commands.py   # CQRS command DTOs — PURE DATA (no execute())
+├── api.py            # FlextTargetOracleService(FlextMeltanoTargetServiceBase)
+├── cli.py            # main() -> FlextTargetOracleService().cli_main()
+├── application/sink.py     # FlextTargetOracleSink — one table per stream
+├── application/loader.py   # FlextTargetOracleLoader — DDL, batches, merge
 ├── constants.py typings.py protocols.py models.py utilities.py   # AUTO-GENERATED facets
 └── _constants/ _protocols/ _typings/ _utilities/
 ```
 
 ## Code Map
 
-| Symbol                     | Kind   | Location              | Role                                                          |
-| -------------------------- | ------ | --------------------- | ------------------------------------------------------------- |
-| `FlextTargetOracleService` | class  | `api.py`              | target service; uses a loader pattern (rejects `create_sink`) |
-| command DTOs               | models | `_models/commands.py` | pure-data CQRS commands                                       |
+| Symbol                     | Kind  | Location                | Role                                            |
+| -------------------------- | ----- | ----------------------- | ----------------------------------------------- |
+| `FlextTargetOracleService` | class | `api.py`                | declares the target name and the sink           |
+| `FlextTargetOracleSink`    | class | `application/sink.py`   | raises when the loader does not store           |
+| `FlextTargetOracleLoader`  | class | `application/loader.py` | table, batches and merge over `flext-db-oracle` |
 
 ## Conventions (specific to this package)
 
-- **CQRS:** command `_models` are data-only DTOs; **execution belongs to
-  services/handlers**, never `execute()` on a model.
-- Uses a loader pattern, not a Singer sink — `create_sink` intentionally raises.
-- Oracle settings namespaced (`settings.DbOracle.*`).
+- **`api.py` declares and overrides nothing.** The sink raises on a failed store: a
+  hidden failure moves the saved position past records that no run sends again (ADR-006).
+- `--config` is a flat JSON of `settings.TargetOracle.*` and wins over the environment.
+  An invalid value is reported by its field name only: it can be the password.
 - Config/settings canonical pattern: ADR-005 (SSOT) and ADR-024 (DI config contract).
 - Codemod governance (ast-grep + make mod): ADR-014.
 

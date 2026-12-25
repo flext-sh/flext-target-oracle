@@ -12,7 +12,6 @@ from flext_db_oracle import FlextDbOracleUtilities
 from flext_meltano import FlextMeltanoUtilities
 
 from flext_target_oracle._utilities import (
-    FlextTargetOracleUtilitiesBootstrap,
     FlextTargetOracleUtilitiesErrors,
     FlextTargetOracleUtilitiesObservability,
 )
@@ -22,7 +21,6 @@ class FlextTargetOracleUtilities(FlextMeltanoUtilities, FlextDbOracleUtilities):
     """Focused utility namespace used by Oracle target modules."""
 
     class TargetOracle(
-        FlextTargetOracleUtilitiesBootstrap,
         FlextTargetOracleUtilitiesErrors,
         FlextTargetOracleUtilitiesObservability,
     ):

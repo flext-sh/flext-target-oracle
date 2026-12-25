@@ -13,7 +13,6 @@ from flext_meltano import FlextMeltanoProtocols
 
 from flext_target_oracle._protocols import (
     FlextTargetOracleProtocolsBase,
-    FlextTargetOracleProtocolsCommands,
     FlextTargetOracleProtocolsErrorMetadata,
     FlextTargetOracleProtocolsHealthStatus,
     FlextTargetOracleProtocolsResults,
@@ -27,7 +26,6 @@ class FlextTargetOracleProtocols(FlextMeltanoProtocols, FlextDbOracleProtocols):
 
     class TargetOracle(
         FlextTargetOracleProtocolsBase,
-        FlextTargetOracleProtocolsCommands,
         FlextTargetOracleProtocolsErrorMetadata,
         FlextTargetOracleProtocolsHealthStatus,
         FlextTargetOracleProtocolsResults,
