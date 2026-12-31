@@ -231,8 +231,8 @@ the test report. Exclude credentials and record contents from shared logs.
 
 ### 1. Branch Naming
 
-Use `ai-hub wip start` with your claimed Bead to create its dedicated
-`wip/<bead-id>` branch and worktree from the integration tip.
+Create a dedicated `wip/<lane-id>` branch and worktree from the integration tip
+(`ai-hub wip start` where Beads is selected).
 
 ### 2. Commit Messages
 
